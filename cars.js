@@ -180,6 +180,42 @@ const uniq = (a, gap) => { a.sort((x, y) => x - y); return a.filter((v, i) => !i
 const S_BODY = [0, 0.08, 0.16, 0.25, 0.34, 0.42, 0.47, 0.5, 0.53, 0.57, 0.62, 0.68, 0.75, 0.82, 0.89, 0.95, 1], S_ROOF = [0, 0.1, 0.2, 0.3, 0.38, 0.44, 0.5, 0.56, 0.6, 0.7, 0.8, 0.9, 1];
 const mirror = a => [...a.slice(1).map(v => -v).reverse(), ...a];
 
+// ---------- dessous de caisse : on le voit à chaque aérien, pirouette et passage sur un mur ----------
+function underbody(K, c) {
+  const H = c.H, y = c.sill, up = new V3(0, 1, 0), fwd = new V3(0, 0, 1);
+  const turned = (g, from, to) => g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new Q4().setFromUnitVectors(from, to)));
+  const rod = (key, a, b, r, seg = 7) => { const A = new V3(...a), d = new V3(...b).sub(A), len = d.length(), m = A.addScaledVector(d.normalize(), len / 2); K.geo(key, turned(new THREE.CylinderGeometry(r, r, len, seg), up, d), m.x, m.y, m.z); };
+  // longerons, traverses et plaques de protection
+  for (const s of [1, -1]) rod('frame', [s * 0.27, y - 0.025, -H + 0.3], [s * 0.27, y - 0.025, H - 0.42], 0.034, 6);
+  for (const z of [c.zr + 0.27, 0, c.zf - 0.27]) K.box('frame', 0, y - 0.018, z, 0.6, 0.035, 0.08);
+  for (const [z, l] of [[0.34, 0.5], [-0.34, 0.5]]) { K.box('plate', 0, y - 0.006, z, 0.44, 0.012, l); for (let k = -1; k <= 1; k++) K.box('dark', 0, y - 0.014, z + k * 0.12, 0.3, 0.006, 0.035); }
+  K.geo('accent', new THREE.RingGeometry(0.07, 0.115, 6), 0, y - 0.038, 0, Math.PI / 2);
+  K.geo('metal', new THREE.CircleGeometry(0.052, 6), 0, y - 0.037, 0, Math.PI / 2);
+  // transmission : arbre central et ponts
+  rod('metal', [0, y - 0.04, c.zr], [0, y - 0.04, c.zf], 0.028);
+  for (const zw of [c.zf, c.zr]) {
+    K.geo('frame', new THREE.SphereGeometry(0.085, 8, 6), 0, y - 0.005, zw);
+    const hw = c.body(zw, 1, true).hw, xw = hw - 0.165, xi = hw * 0.56; // axe de la roue et paroi du passage de roue
+    for (const s of [1, -1]) {
+      rod('metal', [s * 0.06, y, zw], [s * (xw - 0.12), c.wr, zw], 0.027);
+      for (const dz of [-0.17, 0.17]) rod('frame', [s * 0.27, y - 0.02, zw + dz], [s * (xw - 0.15), y + 0.05, zw], 0.02, 6);
+    }
+    // ressorts couchés sous le plancher, à la couleur d'accent, avec leur basculeur
+    const za = zw - Math.sign(zw) * 0.15;
+    for (const s of [1, -1]) {
+      const a = new V3(s * 0.45, y - 0.045, za), b = new V3(s * 0.09, y - 0.045, za), ax = b.clone().sub(a), len = ax.length(); ax.normalize();
+      const u = new V3().crossVectors(ax, fwd).normalize(), v = new V3().crossVectors(ax, u), pts = [];
+      for (let k = 0; k <= 40; k++) { const t = 0.14 + 0.72 * k / 40, ang = k / 8 * Math.PI * 2; pts.push(a.clone().addScaledVector(ax, t * len).addScaledVector(u, Math.cos(ang) * 0.042).addScaledVector(v, Math.sin(ang) * 0.042).toArray()); }
+      K.tube('accent', pts, 0.012, 4, 52); rod('metal', a.toArray(), b.toArray(), 0.018, 6);
+      K.geo('frame', new THREE.SphereGeometry(0.04, 8, 6), a.x, a.y, a.z); rod('frame', a.toArray(), [s * (xw - 0.15), y + 0.02, zw], 0.018, 6);
+    }
+  }
+  // échappements, silencieux et diffuseur arrière
+  for (const s of [1, -1]) { rod('metal', [s * 0.15, y - 0.045, -0.3], [s * 0.15, y - 0.045, -H + 0.02], 0.042, 9); rod('dark', [s * 0.15, y - 0.045, -H + 0.025], [s * 0.15, y - 0.045, -H + 0.005], 0.03, 9); }
+  K.box('frame', 0, y - 0.04, -0.5, 0.36, 0.07, 0.3);
+  for (const x of [-0.4, -0.02, 0.02, 0.4]) K.box('carbon', x, y - 0.035, -H + 0.2, 0.018, 0.07, 0.34);
+  K.box('carbon', 0, y - 0.012, H - 0.34, 0.9, 0.016, 0.24);
+}
 function buildBody(id) {
   const c = new Shape(id), K = new Kit(), H = c.H, up = p => [p[0] * 0.8, p[1] - 0.45, 0];
   // coque
@@ -191,6 +227,7 @@ function buildBody(id) {
   K.grid((i, j) => { const z = (Z[i] + Z[i + 1]) / 2, k = c.cab; return z > k.z0 + 0.08 && z < k.z1 - 0.08 && Math.abs(c.body(z, (S[j] + S[j + 1]) / 2)[0]) < k.bw(z) - 0.08 ? 'dark' : 'paint'; }, Z.length - 1, S.length - 1, (i, j) => c.body(Z[i], S[j]), up);
   // dessous et passages de roue
   for (const s of [1, -1]) K.grid('dark', Z.length - 1, 3, (i, j) => { const e = c.body(Z[i], s); return [[e[0], e[1], e[2]], [e[0] * 0.56, e[1], e[2]], [e[0] * 0.56, c.sill, Z[i]], [0, c.sill, Z[i]]][j]; }, () => [0, -1, 0]);
+  underbody(K, c);
   // faces avant et arrière
   for (const [zz, f] of [[H, 1], [-H, -1]]) K.grid('paint', S_BODY.length - 1, 12, (i, j) => { const e = c.body(zz, S_BODY[i]), x = e[0] * (j / 6 - 1); return [...(f > 0 ? c.front(x, e[1]) : c.rear(x, e[1])), f > 0 ? 0.985 : 0.015, 0.5]; }, () => [0, 0, f]);
   // habitacle
@@ -430,7 +467,7 @@ function sharedMats() {
     trim, mesh: S({ map: mesh, roughness: 0.45, metalness: 0.5 }), lights: new THREE.MeshBasicMaterial({ vertexColors: true }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.25) })
   });
 }
-const TONES = { tailglass: [lin(0x0b0c10), 0.3, 0.08], dark: [lin(0x17181b), 0.1, 0.62], rubber: [lin(0x141416), 0, 0.92], carbon: [lin(0x131418), 0.4, 0.3], metal: [lin(0xb9bdc4), 1, 0.28] };
+const TONES = { tailglass: [lin(0x0b0c10), 0.3, 0.08], dark: [lin(0x17181b), 0.1, 0.62], rubber: [lin(0x141416), 0, 0.92], carbon: [lin(0x131418), 0.4, 0.3], metal: [lin(0xb9bdc4), 1, 0.28], frame: [lin(0x8d95a3), 0.75, 0.4], plate: [lin(0x3c414c), 0.55, 0.46] };
 const LAMPS = { led: [new THREE.Color(5, 5.2, 5.6), 0, 1], tail: [new THREE.Color(2.6, 0.015, 0.02), 0, 1] };
 const caliperGeo = r => { const s = new THREE.Shape(); s.absarc(0, 0, r * 0.54, -0.42, 0.42, false); s.absarc(0, 0, r * 0.36, 0.42, -0.42, true); const g = new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -0.03); g.rotateY(Math.PI / 2); return g; };
 const BODY_CACHE = {}, WHEEL_CACHE = {}, HULLS = {};
