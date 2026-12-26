@@ -192,7 +192,7 @@ class Car {
     this.q.setFromAxisAngle(_a.set(0, 1, 0), yaw); this.n.set(0, 1, 0);
     this.grounded = true; this.canDodge = this.jumped = this.holding = this.touching = false;
     this.air = 0; this.rate = 1; this.jt = this.dt = this.spun = 9; this.jend = this.ps = this.bt = this.bumpT = this.fastT = this.push = this.ry = this.rz = 0; this.freed = false;
-    this.prevJump = this.prevBoost = false; this.stuck = this.low = 0; this.dead = this.skid = this.chg = this.chgT = 0; this.lastHit = 9; this.boosting = this.fast = false; this.steer = this.dx = this.dy = 0; this.ev = [];
+    this.prevJump = this.prevBoost = false; this.stuck = this.low = this.righting = 0; this.dead = this.skid = this.chg = this.chgT = 0; this.lastHit = 9; this.boosting = this.fast = false; this.steer = this.dx = this.dy = 0; this.ev = [];
     this.axes(); this.pp.copy(this.p); this.pq.copy(this.q);
   }
   // copie d'un état, pour essayer un geste sans toucher au match
@@ -226,7 +226,7 @@ class Car {
   }
   drive(dt, d, n, press) {
     const i = this.in, T = TUNE, v = this.v;
-    this.air = 0; this.canDodge = true; this.jumped = this.holding = false; this.stuck = this.low = 0;
+    this.air = 0; this.canDodge = true; this.jumped = this.holding = false; this.stuck = this.low = this.righting = 0;
     // la caisse suit la surface
     const ax = _a.crossVectors(this.u, n), sn = ax.length();
     if (sn > 1e-5) this.spin(ax.multiplyScalar(1 / sn), Math.asin(Math.min(1, sn)) * (1 - Math.exp(-24 * dt)));
@@ -326,8 +326,11 @@ class Car {
     v.addScaledVector(this.f, (i.thr * T.airThr + (this.boosting ? T.boostAir : 0)) * dt);
     const wl = this.w.length();
     if (wl > 1e-4) this.spin(_a.copy(this.w).multiplyScalar(1 / wl), wl * dt);
-    // sur le toit, le flanc ou coincé contre une autre voiture : on se redresse
-    if (this.stuck > 0.35 || (press && this.stuck > 0.05) || this.low > 1) {
+    // sur le toit, le flanc ou coincé : comme dans le vrai jeu, la voiture ne se relève pas toute seule. Saut : elle se
+    // retourne d'un bond ; gaz ou frein contre le sol : elle roule jusqu'à ses roues.
+    if (press && this.stuck > 0.05) this.righting = 0.8;
+    this.righting = Math.max(0, this.righting - dt);
+    if (this.righting > 0 || (Math.abs(i.thr) > 0.1 && (this.stuck > 0.2 || this.low > 1))) {
       // en travers d'un arrondi trop court (à côté des poteaux), viser le sol ne suffit pas : se remettre à plat et s'écarter du mur
       const wedged = this.low > 1.5, up = wedged ? _d.set(0, 1, 0) : n, ax = _a.crossVectors(this.u, up);
       if (ax.lengthSq() < 0.01) ax.copy(this.f);

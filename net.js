@@ -3,7 +3,7 @@
 // présenter les appareils), puis tout passe directement d'un appareil à l'autre (WebRTC).
 // L'hôte fait tourner le match. Chaque invité envoie ses commandes datées, prédit l'action et se recale sur les photos de l'hôte.
 
-const NET_V = 14; // à augmenter dès que les messages ou la physique changent
+const NET_V = 15; // à augmenter dès que les messages ou la physique changent
 const PEERJS = ['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js', 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'];
 const ROOM = 'scarabolide-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PHASES = ['count', 'play', 'goal', 'replay', 'end'];

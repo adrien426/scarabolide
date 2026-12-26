@@ -57,9 +57,9 @@ function strike(k, x, z, out) {
 
 function botThink(car, cars, ball, level, dt, kickoff) {
   const L = typeof level === 'string' ? LEVELS[level] : level;
-  if (AR.pit) return ejectBot(car, cars, L, dt);
-  botDrive(car, cars, ball, L, dt, kickoff);
-  botPower(car, cars, ball, L, dt);
+  if (AR.pit) ejectBot(car, cars, L, dt);
+  else { botDrive(car, cars, ball, L, dt, kickoff); botPower(car, cars, ball, L, dt); }
+  if (car.stuck > 0.2 && Math.abs(car.in.thr) < 0.1) car.in.thr = 1; // retombé sur le toit ou le flanc : il accélère pour se relever
 }
 // pouvoirs : le bot laisse passer un instant après l'avoir reçu, puis guette la bonne occasion
 function botPower(car, cars, ball, L, dt) {
