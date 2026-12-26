@@ -150,6 +150,9 @@ input[type=range]{width:100%;height:40px;accent-color:var(--b)}.rg{display:flex;
 summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer}summary::before{content:"▸"}[open]>summary::before{content:"▾"}summary::-webkit-details-marker{display:none}details>button{width:100%;margin-bottom:8px}
 .chk{display:flex;gap:10px;align-items:center;min-height:42px;font-weight:600}.chk input{width:22px;height:22px;accent-color:var(--b)}
 #fail,#load{position:fixed;inset:0;z-index:20;display:grid;place-content:center;padding:24px;background:var(--bg);text-align:center;font-weight:600}
+#load{justify-items:center}#load img{border-radius:22px}#load b{margin-top:14px;font:italic 800 42px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;letter-spacing:.01em}#load p{color:var(--mut);margin:10px 0 14px}
+#load i{display:block;width:180px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--a),var(--b),transparent) 0 0/200% 100%;animation:loading 1.1s linear infinite}
+@keyframes loading{to{background-position:-200% 0}}
 
 @media(max-width:600px) and (orientation:landscape){#score .tn{display:none}#score b{width:54px}}
 
