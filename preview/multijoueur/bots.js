@@ -1,0 +1,197 @@
+'use strict';
+// Adversaires et coéquipiers : temps d'arrivée, frappe orientée, repli, rotation des rôles, vol.
+// speed : allure ; err : imprécision au but en mètres ; lag : temps de réaction ; skill : qualité de l'approche ; plan : sens du jeu ; doze : inattention.
+const LEVELS = {
+  facile: { name: 'Facile', elo: 400, speed: 0.6, err: 38, lag: 0.3, boost: 0.08, jump: 0.05, aerial: 0, skill: 0.1, plan: 0, doze: 0.45 },
+  normal: { name: 'Normal', elo: 800, speed: 0.8, err: 17, lag: 0.16, boost: 0.25, jump: 0.3, aerial: 0, skill: 0.45, plan: 0.3, doze: 0.16 },
+  expert: { name: 'Expert', elo: 1250, speed: 1, err: 2.5, lag: 0, boost: 1, jump: 1, aerial: 1, skill: 1, plan: 1, doze: 0 }
+};
+const _bg = new V3(), _bt = new V3(), _bh = new V3(), _bl = new V3(), _bm = new V3(), _bs = new V3();
+// basket : le tir en saut est essayé « à blanc » sur une copie ; le bot ne saute que s'il mène au panier
+const DRY = { car: null, ball: new Ball() };
+function lobScores(car, ball, twice) {
+  const c = (DRY.car || (DRY.car = new Car(car.team, car.type))).copy(car), b = DRY.ball.copy(ball), own = Math.sign(homeZ(car));
+  c.in = noInput(); c.in.thr = 1;
+  for (let t = 0; t < 3; t += 1 / 120) {
+    c.in.jump = t < 0.2 || twice && t >= 0.22 && t < 0.27;
+    c.step(1 / 120, false); b.step(1 / 120); hitBall(c, b);
+    const s = scoredSide(b); if (s) return s !== own;
+    if (t > 0.8 && b.v.y < 0 && b.p.y < AR.hoop.y - 4) return false;
+  }
+  return false;
+}
+function tryLob(car, ball, L, b, dt) {
+  if (b.lob >= 0) { // geste en cours : on le mène au bout
+    const i = car.in; b.lob += dt; i.thr = 1; i.sx = i.sy = i.roll = 0; i.boost = i.slide = false; i.jump = b.lob < 0.2 || b.twice && b.lob >= 0.22 && b.lob < 0.27;
+    if (b.lob > 0.45) b.lob = -1;
+    return true;
+  }
+  if ((b.look -= dt) > 0 || !car.grounded || car.n.y < 0.9 || ball.p.y > 9) return false;
+  b.look = 1 / 30 + L.lag * 0.6;
+  const dx = ball.p.x - car.p.x, dz = ball.p.z - car.p.z, d = Math.hypot(dx, dz);
+  if (d > 16 || dx * car.f.x + dz * car.f.z < d * 0.8 || Math.hypot(ball.p.x, -Math.sign(homeZ(car)) * AR.hoop.z - ball.p.z) > 90) return false;
+  for (const twice of [true, false]) if (lobScores(car, ball, twice)) { b.lob = 0; b.twice = twice; return tryLob(car, ball, L, b, dt); }
+  return false;
+}
+const homeZ = car => car.team ? AR.L : -AR.L;
+const CRUISE = U(1410); // vitesse de pointe sans boost
+// vitesse la plus haute à laquelle les roues tiennent une courbure donnée (1/m)
+const BEND_SPEED = [[0.028, 72], [0.035, 55], [0.044, 47], [0.075, 31], [0.127, 16], [0.22, 8]];
+
+// Temps pour atteindre un point : virage, accélération puis vitesse de pointe.
+function eta(car, q, ball, speed, fast) {
+  const dx = q.x - car.p.x, dz = q.z - car.p.z, dist = Math.hypot(dx, dz) || 1e-3, d = Math.max(0, dist - ball.r - 2.3);
+  const a = Math.acos(clamp((dx * car.f.x + dz * car.f.z) / dist, -1, 1)), v0 = Math.max(0, (car.v.x * dx + car.v.z * dz) / dist);
+  const vm = Math.max(v0, (fast ? 66 : CRUISE) * speed), acc = fast ? 48 : 26, da = (vm * vm - v0 * v0) / (2 * acc);
+  const run = d < da ? (Math.sqrt(v0 * v0 + 2 * acc * d) - v0) / acc : (vm - v0) / acc + (d - da) / vm;
+  return run + Math.max(0, a - 0.25) * 0.45 + (car.grounded ? 0 : 0.5);
+}
+// Direction du contact pour que le ballon, compte tenu de sa vitesse, parte vers (x, z).
+function strike(k, x, z, out) {
+  const q = PRED.pts[k], a = PRED.pts[Math.max(k - 1, 0)], b = PRED.pts[Math.min(k + 1, PRED.n - 1)], w = 1 / (PRED.dt * (Math.min(k + 1, PRED.n - 1) - Math.max(k - 1, 0)));
+  return out.set(x - q.x, 0, z - q.z).normalize().multiplyScalar(80).add(_bs.set((a.x - b.x) * w, 0, (a.z - b.z) * w)).normalize();
+}
+
+function botThink(car, cars, ball, level, dt, kickoff) {
+  const L = typeof level === 'string' ? LEVELS[level] : level, i = car.in, b = car.ai || (car.ai = { t: 0, seq: 0, ex: 0, wait: 0, nap: 0, late: 0, tgt: new V3(), kx: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 1.8), kd: Math.random() * 0.16, lob: -1, look: 0 });
+  if (AR.hoop && tryLob(car, ball, L, b, dt)) return;
+  if (car.grounded && !(b.air > 0) && b.wait > 0) { b.wait -= dt; i.jump = false; return; } // temps de réaction : la dernière commande continue
+  b.wait = L.lag;
+  i.jump = i.boost = i.slide = false; i.roll = 0; i.sy = 0; i.sx = 0; i.thr = 1;
+  const step = b.step = Math.max(dt, L.lag); // temps écoulé depuis la décision précédente
+  b.t -= step;
+  if (b.t <= 0) { b.t = 0.6 + Math.random() * 0.6; b.ex = (Math.random() - 0.5) * 2 * L.err; b.go = Math.random() < L.boost; b.hop = Math.random() < L.jump; b.tt = 0.26 + Math.random() * 0.14; if (Math.random() < L.doze) b.nap = 0.5 + Math.random(); }
+  if (b.air > 0) { b.air -= dt; return flyTo(car, b, dt); }
+  if (!car.grounded) { if (b.seq > 0) return jumpSeq(car, b, ball, dt); return level_(car); }
+  b.seq = 0;
+  if (b.nap > 0 && !kickoff) { b.nap -= step; i.thr = car.v.length() < 15 ? 0.6 : 0; return; }
+
+  const hz = homeZ(car), side = Math.sign(hz), near = PRED.pts[8], danger = PRED.goal === side;
+  // rôle : le premier à pouvoir jouer le ballon attaque, le suivant soutient, le dernier couvre
+  const time = c => eta(c, near, ball, 1, c.boost > 15) + ((c.p.z - near.z) * side < 0 ? 0.7 : 0) + (c.dead > 0 ? 9 : 0);
+  const mine = time(car); let role = 0, foe = 9;
+  for (const c of cars) if (c.team !== car.team) foe = Math.min(foe, eta(c, near, ball, 1, c.boost > 15) + (c.dead > 0 ? 9 : 0)); else if (c !== car) { const t = time(c); if (t < mine || (t === mine && cars.indexOf(c) < cars.indexOf(car))) role++; }
+
+  if (role > 0 && !danger) {
+    if (car.boost < 45) { const pad = nearPad(car, side, ball); if (pad) return go(car, _bg.set(pad.x, 0, pad.z), L, b, false); }
+    if (role === 1) _bg.set(clamp(ball.p.x * 0.5, -70, 70), 0, clamp(ball.p.z + side * 60, -AR.L + 20, AR.L - 20));
+    else _bg.set(clamp(ball.p.x * 0.25, -24, 24), 0, lerp(ball.p.z, hz, 0.72));
+    const far = car.p.distanceTo(_bg);
+    go(car, _bg, L, b, far > 70 && b.go);
+    if (far < 18) i.thr = 0;
+    return;
+  }
+
+  const fast = car.boost > 14 && (b.go || (L.plan > 0 && (danger || kickoff))), last = danger ? Math.max(2, Math.floor(PRED.at / PRED.dt)) : PRED.n - 1;
+  const goalZ = AR.hoop ? -Math.sign(hz) * AR.hoop.z : -hz; // au basket, on vise le panier
+  const gx = clamp(b.ex, -AR.GW - 10, AR.GW + 10), guard = danger || (near.z - hz) * -side < 48;
+  const goalward = (k, out) => { const q = PRED.pts[k]; return guard ? strike(k, q.x + (q.x > 0 ? 70 : -70), q.z - side * 65, out) : strike(k, gx, goalZ, out); };
+  if (!kickoff && !danger && L.plan) {
+    // l'adversaire sera là bien avant : se replacer entre le ballon et le but plutôt que de se jeter
+    const back = (car.p.z - near.z) * side, late = mine - foe;
+    if (late > 0.45 / L.plan - (back < 0 ? 0.35 : 0)) {
+      _bg.set(near.x * 0.45, 0, lerp(near.z, hz, back < 0 ? 0.75 : 0.55)); const far = Math.hypot(_bg.x - car.p.x, _bg.z - car.p.z);
+      if (car.boost < 40 && Math.abs(near.z - hz) > 130) { const pad = nearPad(car, side, ball); if (pad) return go(car, _bg.set(pad.x, 0, pad.z), L, b, false); }
+      if (far < 26 && back > 0) { _bg.copy(near); go(car, _bg, L, b, false); i.thr = car.v.length() > 17 ? 0 : 0.5; return; }
+      return go(car, _bg, L, b, far > 65 && b.go);
+    }
+    if (car.boost < 20 && foe - mine > 1.1) { const pad = nearPad(car, side, ball); if (pad && Math.hypot(pad.x - car.p.x, pad.z - car.p.z) < 45) return go(car, _bg.set(pad.x, 0, pad.z), L, b, false); }
+  }
+
+  // premier point de rendez-vous tenable, en comptant le détour pour bien se placer derrière le ballon
+  let k = -1;
+  for (let n = 1; n <= last; n += 2) {
+    const q = PRED.pts[n], t = n * PRED.dt;
+    if (q.y > ball.r + 5) {
+      if (!L.aerial || q.y > 45 || car.boost < 40 || t < 0.6 || t > 2.6 || car.n.y < 0.95) continue;
+      _bh.copy(q).sub(car.p).addScaledVector(car.v, -t); _bh.y += 0.5 * TUNE.g * t * t - (TUNE.jump + TUNE.hold * TUNE.holdT) * t;
+      const need = _bh.multiplyScalar(2 / (t * t)).length(); _bt.copy(q).sub(car.p).setY(0).normalize();
+      if (need < 28 && _bt.dot(car.f) > 0.9 && (q.z - car.p.z) * side < 0 && _bt.dot(strike(n, 0, goalZ, _bm)) > 0.5) { b.air = t + 0.15; b.left = t; b.tgt.copy(q).addScaledVector(_bm, -ball.r * 0.6); b.hold = 0; return flyTo(car, b, dt); }
+      continue;
+    }
+    const line = _bt.set(q.x - car.p.x, 0, q.z - car.p.z).normalize().dot(goalward(n, _bm));
+    if (eta(car, q, ball, L.speed, fast) + (kickoff || danger ? 0 : (1 - line) * 0.55 * L.plan) <= t) { k = n; break; }
+  }
+  const lost = k < 0; if (lost) k = last;
+  const q = _bt.copy(PRED.pts[k]), T = k * PRED.dt, aim = goalward(k, _bh), to = _bm.set(q.x - car.p.x, 0, q.z - car.p.z), dist = to.length(); to.normalize();
+  const line = to.dot(aim), wrong = (car.p.z - q.z) * side < 1.5;
+  if (kickoff) _bg.set(q.x + b.kx, 0, q.z);
+  else if (danger && lost) _bg.set(q.x, 0, hz - side * 4);
+  else {
+    // viser un point de l'axe de frappe en arrière du ballon : la trajectoire se couche sur cet axe avant le contact
+    _bg.copy(q).addScaledVector(aim, -clamp((dist - 9) * 0.55, 1.5, 65) * L.skill * clamp(2.4 - b.late, 0, 1)).setY(0);
+    b.late = dist < 60 && line < 0.9 ? b.late + step : 0; // patience : au bout d'un moment, frapper quand même
+    if (wrong && line < 0.3) _bg.set(q.x + (car.p.x > q.x ? 1 : -1) * 18, 0, q.z + side * 27); // du mauvais côté : contourner, ne jamais pousser vers son but
+  }
+  if (kickoff && (b.kd -= step) > 0) { i.thr = 0; return; } // à l'engagement, chacun a son départ et son angle d'attaque
+  _bg.x = clamp(_bg.x, -AR.W + 8, AR.W - 8); if (!danger) _bg.z = clamp(_bg.z, -AR.L + 3, AR.L - 3);
+  go(car, _bg, L, b, fast && (line > 0.5 || danger || kickoff || dist > 70));
+  // en avance : ralentir pour frapper au bon moment
+  if (!kickoff && !danger && line > 0.7 && T > 0.4 && car.v.length() * T > (dist - ball.r) * 1.25) { i.thr = 0; i.boost = false; }
+  // à portée de panier : arriver à allure mesurée, et garder le saut pour le tir
+  const shoot = AR.hoop && Math.hypot(ball.p.x, -side * AR.hoop.z - ball.p.z) < 75;
+  if (shoot && !danger && close2(car, ball, 30) && car.v.length() > 30) { i.thr = 0; i.boost = false; }
+  // saut puis pirouette au bon moment
+  const now = _bt.copy(ball.p).sub(car.p), close = now.length(), rel = _bm.copy(ball.v).sub(car.v), rate = Math.max(1, -rel.dot(now) / close), ttc = (close - ball.r - 2.4) / rate, miss = Math.abs(now.x * rel.z - now.z * rel.x) / (Math.hypot(rel.x, rel.z) || 1);
+  if (!shoot && b.hop && miss < 3.2 && ttc < b.tt && now.setY(0).normalize().dot(car.f) > 0.8 && (line > 0.6 || danger || kickoff) && car.v.length() > 17 && car.n.y > 0.9 && ball.p.y < 10) { b.seq = 0.001; i.jump = true; b.wait = 0; }
+}
+const close2 = (car, ball, d) => (ball.p.x - car.p.x) ** 2 + (ball.p.z - car.p.z) ** 2 < d * d;
+function jumpSeq(car, b, ball, dt) {
+  const i = car.in; b.seq += dt;
+  i.jump = b.seq < 0.18 && ball.p.y > ball.r + 1.5;
+  const d = _bt.copy(ball.p).sub(car.p), x = -d.dot(car.x), y = d.dot(car.f), m = Math.hypot(x, y) || 1;
+  if (b.seq > 0.22 && b.seq < 0.8) { i.sx = x / m; i.sy = y / m; if (d.length() < ball.r + 6 || b.seq > 0.55) { i.jump = true; b.seq = 0.85; } }
+  if (b.seq > 1.5) b.seq = 0;
+}
+function steerAir(car, dir, up) {
+  const i = car.in, e = _bl.crossVectors(car.f, dir);
+  if (car.f.dot(dir) < 0 && e.lengthSq() < 0.05) e.copy(car.x);
+  if (up) e.addScaledVector(_bm.crossVectors(car.u, up), 0.6);
+  e.multiplyScalar(4).addScaledVector(car.w, -0.75);
+  i.sy = clamp(e.dot(car.x), -1, 1); i.sx = clamp(-e.dot(car.u), -1, 1); i.roll = clamp(e.dot(car.f), -1, 1);
+}
+function level_(car) {
+  _bg.copy(car.v).setY(0); if (_bg.lengthSq() < 9) _bg.copy(car.f).setY(0);
+  if (_bg.lengthSq() < 0.01) _bg.set(0, 0, 1);
+  steerAir(car, _bg.normalize(), car.p.y > 10 ? _bh.set(0, 1, 0) : car.n);
+}
+function flyTo(car, b, dt) {
+  const i = car.in; b.hold += dt; b.left -= dt;
+  const t = Math.max(b.left, 0.12);
+  _bg.copy(b.tgt).sub(car.p).addScaledVector(car.v, -t); _bg.y += 0.5 * TUNE.g * t * t;
+  _bg.multiplyScalar(2 / (t * t));
+  const need = _bg.length();
+  i.jump = b.hold < 0.2;
+  steerAir(car, _bg.normalize(), null);
+  i.boost = b.hold > 0.05 && need > 8 && car.f.dot(_bg) > 0.75;
+  if (car.grounded && b.hold > 0.4) b.air = 0;
+}
+function nearPad(car, side, ball) {
+  let best = null, bd = 100;
+  for (const p of PADS) {
+    if (p.t > 0 || (p.z - ball.p.z) * side < -12) continue;
+    const d = Math.hypot(p.x - car.p.x, p.z - car.p.z) * (p.big ? 0.6 : 1.3);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+function go(car, g, L, b, rush) {
+  const i = car.in, d = _bl.copy(g).sub(car.p);
+  // depuis une cage : ressortir par l'ouverture
+  if (Math.abs(car.p.z) > AR.L - 2 && Math.abs(g.z) < AR.L - 5) d.set(clamp(car.p.x, -18, 18) - car.p.x, 0, -Math.sign(car.p.z) * 30);
+  if (car.n.y < 0.7) d.y = -40; // redescendre du mur
+  const x = -d.dot(car.x), y = d.dot(car.f), a = Math.atan2(x, y), dist = Math.hypot(x, y), vf = car.v.dot(car.f);
+  b.stall = car.v.length() < 3.5 ? (b.stall || 0) + b.step : 0;
+  if (b.stall > 1) b.rev = 0.8;
+  if (b.rev > 0) { b.rev -= b.step; i.thr = -1; i.sx = -Math.sign(a); return; }
+  i.sx = clamp(a * 3.2, -1, 1);
+  // les moins forts plafonnent leur allure
+  i.thr = L.speed >= 1 || vf < CRUISE * L.speed ? 1 : 0;
+  // courbure demandée par le virage : glisser si les roues n'y suffisent pas, et ne pas dépasser la vitesse qu'elle autorise
+  let bend = 2 * Math.sin(Math.min(Math.abs(a), Math.PI / 2)) / Math.max(dist, 6);
+  i.slide = vf > 14 && Math.abs(a) > 1 && bend > lut(TURN, vf * 32) * 32; if (i.slide) bend /= 1.6;
+  const top = bend < 0.028 ? 99 : lut(BEND_SPEED, bend);
+  if (vf > top + 12) i.thr = -1; else if (vf > top + 2) i.thr = 0; else if (vf > top - 6) rush = false;
+  if (Math.abs(a) > 2.3 && dist < 26) { i.thr = -1; i.sx = -Math.sign(a) * 0.8; }
+  i.boost = rush && Math.abs(a) < 0.22 && dist > 18 && vf < U(2200) && car.boost > 0;
+}
