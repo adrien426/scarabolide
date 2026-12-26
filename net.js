@@ -3,13 +3,13 @@
 // présenter les appareils), puis tout passe directement d'un appareil à l'autre (WebRTC).
 // L'hôte fait tourner le match. Chaque invité envoie ses commandes datées, prédit l'action et se recale sur les photos de l'hôte.
 
-const NET_V = 16; // à augmenter dès que les messages ou la physique changent
+const NET_V = 17; // à augmenter dès que les messages ou la physique changent
 const PEERJS = ['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js', 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'];
 const ROOM = 'scarabolide-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PHASES = ['count', 'play', 'goal', 'replay', 'end'];
 // état d'une voiture qui voyage dans une photo, en plus de sa position et de sa vitesse
 const CAR_BITS = ['grounded', 'canDodge', 'jumped', 'holding', 'touching', 'boosting', 'fast', 'prevJump', 'prevBoost', 'freed', 'prevUse'];
-const CAR_TIMES = ['jt', 'dt', 'spun', 'jend', 'ps', 'bt', 'bumpT', 'fastT', 'air', 'rate', 'stuck', 'low', 'lastHit', 'steer', 'dx', 'dy', 'dead', 'push', 'ry', 'rz', 'ax', 'ay', 'az', 'skid', 'chg', 'chgT', 'stk'];
+const CAR_TIMES = ['jt', 'dt', 'spun', 'jend', 'ps', 'bt', 'bumpT', 'fastT', 'air', 'rate', 'stuck', 'low', 'lastHit', 'steer', 'dx', 'dy', 'dead', 'push', 'ry', 'rz', 'ax', 'ay', 'az', 'skid', 'chg', 'chgT', 'stk', 'righting'];
 const STATS = ['but', 'passe', 'arret', 'tir', 'demo', 'touche', 'pts', 'aerien'];
 
 // commandes d'un pas sur 32 bits : gaz, volant, nez, puis saut, boost, glisse, tonneau et pouvoir
