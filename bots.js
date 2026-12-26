@@ -58,7 +58,7 @@ function strike(k, x, z, out) {
 function botThink(car, cars, ball, level, dt, kickoff) {
   const L = typeof level === 'string' ? LEVELS[level] : level;
   if (AR.pit) ejectBot(car, cars, L, dt);
-  else { botDrive(car, cars, ball, L, dt, kickoff); botPower(car, cars, ball, L, dt); }
+  else { botDrive(car, cars, ball, L, dt, kickoff); if (car.grounded && !car.in.jump) spare(car, cars); botPower(car, cars, ball, L, dt); }
   if (car.stuck > 0.2 && Math.abs(car.in.thr) < 0.1) car.in.thr = 1; // retombé sur le toit ou le flanc : il accélère pour se relever
 }
 // pouvoirs : le bot laisse passer un instant après l'avoir reçu, puis guette la bonne occasion
@@ -82,6 +82,19 @@ function botPower(car, cars, ball, L, dt) {
   }
   if (b.held > 15) i.use = true; // à force d'attendre, il finit par s'en servir
   if (i.use) b.pwd = 0.8; // raté : il retentera un peu plus tard
+}
+// un bot ne fonce pas dans un coéquipier joueur : si leurs trajectoires vont se croiser, c'est lui qui s'écarte.
+// Entre bots, on laisse faire : s'écarter les rendait nettement plus faibles (mesuré en duel).
+function spare(car, cars) {
+  const i = car.in;
+  for (const o of cars) {
+    if (o === car || o.team !== car.team || o.dead > 0 || !o.human && o.pid == null || Math.abs(o.p.y - car.p.y) > 3) continue;
+    const dx = o.p.x - car.p.x, dz = o.p.z - car.p.z, vx = o.v.x - car.v.x, vz = o.v.z - car.v.z;
+    const t = clamp(-(dx * vx + dz * vz) / (vx * vx + vz * vz + 1e-6), 0, 0.7), rx = dx + vx * t, rz = dz + vz * t; // au plus près
+    if (rx * rx + rz * rz > 26) continue;
+    i.sx = clamp(i.sx + (rx * car.x.x + rz * car.x.z > 0 ? 1 : -1), -1, 1); i.boost = false; if (car.v.dot(car.f) > 12 && t > 0.2) i.thr = 0;
+    return;
+  }
 }
 function botDrive(car, cars, ball, L, dt, kickoff) {
   const i = car.in, b = car.ai || (car.ai = { t: 0, seq: 0, ex: 0, wait: 0, nap: 0, late: 0, tgt: new V3(), kx: (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 1.8), kd: Math.random() * 0.16, lob: -1, look: 0, dash: 0 });
@@ -112,6 +125,7 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   if (role > 0 && !danger) {
     if (car.boost < 45) { const pad = nearPad(car, side, ball); if (pad) return go(car, _bg.set(pad.x, 0, pad.z), L, b, false); }
     if (role === 1) _bg.set(clamp(ball.p.x * 0.5, -70, 70), 0, clamp(ball.p.z + side * (60 + 25 * B), -AR.L + 20, AR.L - 20));
+    else if ((ball.p.z - hz) * -side < 90) _bg.set((ball.p.x > 0 ? -1 : 1) * 16, 0, hz - side * 5); // dernier homme : au second poteau, hors du chemin
     else _bg.set(clamp(ball.p.x * 0.25, -24, 24), 0, lerp(ball.p.z, hz, 0.72));
     const far = car.p.distanceTo(_bg);
     if (B && car.boost < 80 && far > 30) { const pad = padOnWay(car, _bg); if (pad) _bg.set(pad.x, 0, pad.z); }
