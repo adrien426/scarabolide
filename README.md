@@ -85,6 +85,7 @@ Depuis l'accueil, **En ligne** : choisir un pseudo, **Créer un salon**, puis **
 - De 2 à 8 joueurs, en 1v1, 2v2, 3v3 ou 4v4. Les places libres sont tenues par des bots, si l'hôte le veut.
 - L'hôte choisit le jeu, le format, le niveau des bots et la durée ; ses options spéciales valent pour tout le salon.
 - Arrivée en cours de match : le nouveau prend la voiture d'un bot. Si un joueur part, un bot prend sa place.
+- Liaison coupée chez un invité (téléphone mis de côté, réseau qui change) : en match amical, il rejoint le salon tout seul et retrouve sa voiture.
 - Messages rapides comme en solo ; le ralenti est passé quand tous les joueurs le demandent.
 - Les matchs entre amis ne comptent pas pour le rang (voir Classé).
 

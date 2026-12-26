@@ -43,6 +43,14 @@ const NET = {
 };
 const isGuest = () => G.net && NET.role === 'client';
 const netName = () => cleanName(store.get('net', { name: '' }).name) || 'Joueur ' + (10 + Math.random() * 90 | 0);
+// jeton au hasard, propre à cet onglet : l'hôte reconnaît celui qui revient après une coupure et lui rend sa voiture
+let netToken = '';
+function netTok() {
+  try { netToken ||= sessionStorage.getItem('scarabolide-tok') || ''; } catch { /* stockage fermé */ }
+  netToken ||= [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+  try { sessionStorage.setItem('scarabolide-tok', netToken); } catch { /* idem */ }
+  return netToken;
+}
 const netLook = () => ({ car: SET.car, ...myLook() });
 function netMsg(text) { $('netMsg').textContent = text; $('roomMsg').textContent = text; }
 const netError = e => ({ 'peer-unavailable': 'Aucun salon avec ce code. Vérifie-le, ou demande à l’hôte de revenir sur le jeu.', 'browser-incompatible': 'Ce navigateur ne permet pas le jeu en ligne.', lib: 'Le module réseau n’a pas pu se charger. Vérifie ta connexion.' }[e?.type] || 'Connexion impossible. Vérifie ta connexion ou essaie un autre réseau (Wi-Fi), puis recommence.');
@@ -83,7 +91,7 @@ function netLeave() {
   if (NET.role === 'host') netAll(['bye']); else if (NET.conn?.open) NET.conn.send(['bye']);
   const peer = NET.peer; if (peer) setTimeout(() => peer.destroy(), 250);
   netWorker(false);
-  Object.assign(NET, { role: null, peer: null, conn: null, code: '', players: [], room: null, match: null, playing: false, pending: null, skips: null, stalled: false, ranked: null, startAt: 0, answer: null });
+  Object.assign(NET, { role: null, peer: null, conn: null, code: '', players: [], room: null, match: null, playing: false, pending: null, skips: null, stalled: false, ranked: null, startAt: 0, answer: null, seats: {}, admitted: false });
   if (location.search.includes('salon=')) try { history.replaceState(null, '', location.pathname); } catch { /* page ouverte depuis un fichier */ }
 }
 function netLost(text, left) {
@@ -96,6 +104,13 @@ function netLost(text, left) {
     netLeave(); menu(); show('ranked'); return notice(text);
   }
   netLeave(); menu(); netOpen(''); netMsg(text);
+}
+// liaison coupée en match amical (téléphone mis de côté, réseau qui change) : on retente aussitôt de rejoindre, une fois par demi-minute au plus
+function netCut(text) {
+  const code = NET.code;
+  if (NET.ranked || !NET.admitted || performance.now() - (NET.cutAt ?? -1e9) < 30000) return netLost(text);
+  NET.cutAt = performance.now();
+  netLeave(); menu(); netOpen(code); netJoin(code); netMsg('Connexion coupée : nouvelle tentative…');
 }
 
 // ---------- hôte : le salon ----------
@@ -133,13 +148,17 @@ function netAdmit(conn, h) {
   if (h?.v !== NET_V) return no('version');
   const R = NET.ranked && PLAYLISTS[NET.ranked];
   if (R ? h.ranked !== NET.ranked || NET.playing || NET.players.length >= 2 * R.size : h.ranked || NET.players.length >= 8) return no('full');
+  // le même onglet revient alors que sa vieille liaison traîne encore : elle cède la place
+  const tok = typeof h.tok === 'string' ? h.tok.slice(0, 32) : '', old = tok && NET.players.find(q => q.conn && q.tok === tok);
+  if (old) { netDrop(old); old.conn.close(); }
+  const back = !!(tok && NET.seats?.[tok] != null);
   let id = 1; while (NET.players.some(q => q.id === id)) id++;
   let name = cleanName(h.name) || 'Joueur ' + id; if (NET.players.some(q => q.name === name)) name = name.slice(0, 11) + ' ' + (id + 1);
   const count = t => NET.players.filter(q => q.team === t).length, team = count(0) <= count(1) ? 0 : 1;
-  const p = { id, name, team, look: cleanLook(h.look), dz: cleanDz(h.dz), mmr: clamp(+h.mmr || 300, 0, 2500), conn, ticks: new Int32Array(512).fill(-1), ins: new Uint32Array(512), newest: -1, last: NEUTRAL, heard: performance.now(), said: [], count: 0, since: 0 };
+  const p = { id, tok, name, team, look: cleanLook(h.look), dz: cleanDz(h.dz), mmr: clamp(+h.mmr || 300, 0, 2500), conn, ticks: new Int32Array(512).fill(-1), ins: new Uint32Array(512), newest: -1, last: NEUTRAL, heard: performance.now(), said: [], count: 0, since: 0 };
   NET.players.push(p);
   if (!R && count(team) > +NET.cfg.size) NET.cfg.size = String(count(team));
-  conn.send(['hi', id]); netLobby(); toast(`${name} a rejoint ${R ? 'la file' : 'le salon'}`);
+  conn.send(['hi', id]); netLobby(); toast(back ? `${name} est de retour` : `${name} a rejoint ${R ? 'la file' : 'le salon'}`);
   if (R) NET.startAt = NET.players.length >= 2 * R.size ? 0 : performance.now() + MORE; // on laisse un moment aux suivants
   else if (NET.playing) netSeat(p);
   return p;
@@ -172,6 +191,7 @@ function netDrop(p) {
   const i = NET.players.indexOf(p); if (i < 0) return; NET.players.splice(i, 1);
   const k = G.net && G.phase !== 'end' ? G.cars.findIndex(c => c.pid === p.id) : -1;
   if (k >= 0) {
+    if (p.tok) (NET.seats ||= {})[p.tok] = k; // sa place lui revient s'il se reconnecte pendant ce match
     const c = G.cars[k], bot = { pid: null, name: BOTS.find(n => !G.cars.some(q => q.name === n)) || 'Bot', dz: 0.5, ...c.look };
     netDress(c, bot); netAll(['seat', k, bot]); netAll(['gone', p.name]);
     // quelqu'un attendait une place : il la prend
@@ -201,7 +221,7 @@ function netStart(ranked, botsLevel) {
   }
   // les règles (options spéciales) sont celles de l'hôte ; en classé, toujours les règles standard
   const cfg = cleanCfg({ ...NET.cfg, ...(ranked ? RULES : Object.fromEntries(Object.keys(RULES).map(k => [k, SET[k]]))), mood: ranked || SET.mood === 'auto' ? pick(['couchant', 'nuit', 'jour']) : SET.mood, stade: ranked || NET.cfg.stade === 'hasard' ? pick(Object.keys(STADES)) : NET.cfg.stade, ...ranked });
-  Object.assign(NET, { match: cfg, playing: true, tick: 0, sent: 0, startTick: 0, dirty: false });
+  Object.assign(NET, { match: cfg, playing: true, tick: 0, sent: 0, startTick: 0, dirty: false, seats: {} });
   for (const p of NET.players) if (p.conn) { p.ticks.fill(-1); p.newest = -1; p.last = NEUTRAL; p.heard = performance.now(); }
   netMsg(''); launch({ net: { roster, cfg, you: NET.id }, bots: botsLevel }); // l'engagement date le départ
   for (const p of NET.players) if (p.conn?.open) p.conn.send(['start', { roster, cfg, you: p.id, tick: NET.tick, startTick: NET.startTick }]);
@@ -212,7 +232,8 @@ const netRoster = () => G.cars.map(c => ({ team: c.team, pid: c.human ? NET.id :
 function netSeat(p) {
   if (!G.net || G.phase === 'end') return;
   const humans = t => G.cars.filter(c => c.team === t && (c.human || c.pid != null)).length;
-  const c = G.cars.filter(q => !q.human && q.pid == null).sort((a, b) => humans(a.team) - humans(b.team))[0]; if (!c) return;
+  const was = G.cars[NET.seats?.[p.tok] ?? -1]; if (NET.seats) delete NET.seats[p.tok];
+  const c = was && !was.human && was.pid == null ? was : G.cars.filter(q => !q.human && q.pid == null).sort((a, b) => humans(a.team) - humans(b.team))[0]; if (!c) return;
   const r = { pid: p.id, name: p.name, dz: p.dz, ...p.look }; p.team = c.team; netDress(c, r); netAll(['seat', G.cars.indexOf(c), r], p);
   p.conn.send(['start', { roster: netRoster(), cfg: NET.match, you: p.id, tick: NET.tick, startTick: NET.startTick, late: true, stats: netStats() }]);
   netLobby();
@@ -281,7 +302,7 @@ function netWire(conn) {
     if (!NET.pending || t > new DataView(NET.pending).getUint32(1)) NET.pending = buf;
   });
   conn.on('data', m => { if (NET.conn === conn) netFromHost(m); });
-  conn.on('close', () => { if (NET.conn !== conn) return; if (NET.answer) NET.answer(false); else netLost('La connexion avec l’hôte est coupée.'); });
+  conn.on('close', () => { if (NET.conn !== conn) return; if (NET.answer) NET.answer(false); else netCut('La connexion avec l’hôte est coupée.'); });
 }
 async function netJoin(raw) {
   const code = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -293,7 +314,7 @@ async function netJoin(raw) {
       await loadPeer(); peer = await openPeer(); if (mine !== NET.attempt) return peer.destroy();
       NET.peer = peer; const conn = await connectTo(peer, ROOM + code); if (mine !== NET.attempt) return;
       Object.assign(NET, { conn, role: 'client', code }); netWire(conn);
-      conn.send(['hello', { v: NET_V, name: netName(), look: netLook(), dz: SET.dzDodge }]);
+      conn.send(['hello', { v: NET_V, name: netName(), look: netLook(), dz: SET.dzDodge, tok: netTok() }]);
       return;
     } catch (e) {
       peer?.destroy(); if (mine !== NET.attempt) return; NET.peer = null;
@@ -308,7 +329,7 @@ function netFromHost(m) {
   NET.heard = performance.now();
   const [type, a, b] = m, car = i => G.net ? G.cars[i] : undefined;
   // le code reste dans l'adresse tant qu'on est dans le salon : un rechargement de la page y ramène
-  if (type === 'hi') { NET.id = a | 0; netMsg(''); NET.answer?.(true); if (NET.ranked) return; show('room'); try { history.replaceState(null, '', '?salon=' + NET.code); } catch { /* page ouverte depuis un fichier */ } }
+  if (type === 'hi') { NET.id = a | 0; NET.admitted = true; netMsg(''); NET.answer?.(true); if (NET.ranked) return; show('room'); try { history.replaceState(null, '', '?salon=' + NET.code); } catch { /* page ouverte depuis un fichier */ } }
   else if (type === 'no') { if (NET.answer) NET.answer(false); else netLost(a === 'version' ? 'Ton jeu et celui de l’hôte n’ont pas la même version : rechargez la page tous les deux.' : 'Ce salon est complet.'); }
   else if (type === 'bye') netLost('L’hôte a fermé le salon.', true);
   else if (type === 'lobby') { NET.room = { players: (Array.isArray(a?.players) ? a.players : []).slice(0, 8).map(p => ({ id: p?.id | 0, team: p?.team === 1 ? 1 : 0, name: cleanName(p?.name) })), cfg: cleanCfg(a?.cfg), playing: !!a?.playing, code: NET.code }; if (NET.ranked) drawSearch(); else drawRoom(); }
@@ -480,7 +501,7 @@ function netWatch() {
   if (!isGuest() || G.phase === 'end') { NET.stalled = false; return; }
   const now = performance.now(), quiet = now - NET.heard;
   NET.stalled = quiet > 1500;
-  if (quiet > 20000) return netLost('Plus de nouvelles de l’hôte.');
+  if (quiet > 20000) return netCut('Plus de nouvelles de l’hôte.');
   if (now - NET.pingAt > 2000) { NET.pingAt = now; if (NET.conn?.open) NET.conn.send(['ping', now]); }
 }
 
