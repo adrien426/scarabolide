@@ -429,7 +429,7 @@ function showOut(v, by) {
   v.mesh.visible = false; VOIX.out(v, by);
   const at = _d.set(v.p.x, -27, v.p.z); fx.burst(at, 70, 26, AMBER, 1.1, 0.7, 0.12, 22); fx.smoke(at, 10, 6, SMOKE, 1.2, 3, 0.4);
   SND.puff(0.7, 700, 0.5 * hear(v.p), 70); SND.tone(110, 0.4, 'sine', 0.3 * hear(v.p), 45);
-  if (v.human) { quake(v, 0.6); rumble(250, 1, v); tell(v, by ? `${by.name} t’a éjecté` : 'Tu es tombé dans le miel'); }
+  if (v.human) { quake(v, 0.6); rumble(250, 1, v); tell(v, by ? `${by.name} te pousse dans le miel` : 'Plouf, dans le miel !'); }
   if (by?.human) tell(by, `Tu éjectes ${v.name}`);
   if (!v.human && !by?.human) toast(by ? `${by.name} éjecte ${v.name}` : `${v.name} est tombé`);
 }
@@ -553,7 +553,7 @@ function demolish(v, by) {
 }
 function showDemo(v, by) {
   VOIX.demo(v, by); wreck.wreck(v, v.look?.paint ?? v.solo?.c ?? TEAMS[v.team].c); v.mesh.visible = false; boom.fire(v.p, GLOWL[v.team], 0.55); fx.fireball(v.p, 1.1); fx.burst(v.p, 60, 18, AMBER, 0.8, 0.5, 0.05); fx.smoke(v.p, 16, 6, SMOKE, 1.4, 2.6, 0.6); SND.puff(0.9, 1800, 0.7, 80, panOf(v.p)); SND.tone(110, 0.5, 'sine', 0.6, 30, 0, panOf(v.p));
-  if (v.human) { quake(v, 0.8); rumble(260, 1, v); tell(v, `${by.name} t’a pulvérisé`); }
+  if (v.human) { quake(v, 0.8); rumble(260, 1, v); tell(v, `${by.name} te pulvérise`); }
   if (by.human) { quake(by, 0.8); rumble(140, 1, by); tell(by, `Tu pulvérises ${v.name}`); }
   if (!v.human && !by.human) toast(`${by.name} pulvérise ${v.name}`);
 }

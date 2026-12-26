@@ -59,7 +59,7 @@ function cupRecord(mine, theirs) {
   } else {
     c.out = true;
     for (let k = r + 1; k < 3; k++) c.res[k] = cupRounds(c)[k].map(cupSim); // les autres finissent sans toi
-    text = `Éliminé en ${CUP_ROUNDS[r].toLowerCase()} par les ${cupName(opp)}. Coupe remportée par les ${cupName(cupChampion(c))}.`;
+    text = `Élimination en ${CUP_ROUNDS[r].toLowerCase()} par les ${cupName(opp)}. Coupe remportée par les ${cupName(cupChampion(c))}.`;
   }
   store.set('coupe', c); return { text, prize };
 }

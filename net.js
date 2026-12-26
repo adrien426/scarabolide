@@ -552,7 +552,7 @@ function drawRoom() {
   $('roomState').textContent = R.playing ? 'Match en cours : tu joueras dès qu’une place se libère.' : host ? 'Envoie le lien, puis reviens sur le jeu : le salon ne répond que quand le jeu est à l’écran.' : 'En attente du lancement par l’hôte…';
 }
 function netOpen(code) {
-  $('netName').value = store.get('net', { name: '' }).name; $('netCode').value = code; netMsg(code ? `Tu es invité dans le salon ${code} : choisis ton pseudo, puis « Rejoindre ».` : ''); show('online');
+  $('netName').value = store.get('net', { name: '' }).name; $('netCode').value = code; netMsg(code ? `Invitation au salon ${code} : choisis ton pseudo, puis « Rejoindre ».` : ''); show('online');
 }
 async function netShare() {
   const url = `${location.href.split(/[?#]/)[0]}?salon=${NET.code}`;
