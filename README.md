@@ -135,6 +135,7 @@ Une présentation montre les deux équipes et leurs voitures pendant le survol d
 - **Pelouse** : l’herbe se couche sous les roues et le ballon, et garde la trace un instant.
 - **Explosions** : un but part en boule de feu et en fumée ; une voiture démolie laisse voler ses roues et des bouts de carrosserie, et marque le sol de suie.
 - **Tribunes et abords** : drapeaux, chants rythmés quand le jeu se calme, ola de temps en temps, confettis à chaque but, feu d’artifice le soir, oiseaux quand le temps est sec, photographes derrière les buts qui suivent le ballon de leur objectif, et caméra sur câbles tendus entre quatre mâts.
+- **Retombé sur le toit** : la voiture ne se relève pas toute seule. ✕ la retourne d’un bond, ou bien on accélère pour la faire rouler sur ses roues (un rappel s’affiche).
 - **Médailles** : première touche à l’engagement, touche aérienne ou retournée, dégagement, centre, arrêt, but aérien, de loin, à l’envers, tour du chapeau, but en or, tonneaux.
 - **Commentateur** : la voix française de l’appareil annonce le coup d’envoi, les buts, les arrêts, les poteaux, la dernière minute et la fin. Sans voix française installée, il se tait ; il se coupe dans les réglages.
 
@@ -146,7 +147,7 @@ En fin de match, **Statistiques du match** compare les deux équipes (possession
 
 ## Dimensions et physique
 
-L'arène du football et du hockey, le ballon, les vitesses, les sauts, les pirouettes et le boost reprennent les valeurs mesurées et publiées par la communauté pour le jeu de référence du genre ([RocketSim](https://github.com/ZealanL/RocketSim), [wiki RLBot](https://github.com/RLBot/RLBot/wiki/Useful-Game-Values)), à raison de 32 unités d'origine par mètre : terrain de 256 × 320 m, buts de 56 × 20 m, vitesse maximale de 72 m/s. La disposition des plots de boost, les voitures, le stade et le code sont propres à Scarabolide.
+L'arène du football et du hockey, le ballon, les vitesses, les sauts, les pirouettes et le boost reprennent les valeurs mesurées et publiées par la communauté pour le jeu de référence du genre ([RocketSim](https://github.com/ZealanL/RocketSim), [wiki RLBot](https://github.com/RLBot/RLBot/wiki/Useful-Game-Values)), à raison de 32 unités d'origine par mètre : terrain de 256 × 320 m, buts de 56 × 20 m, vitesse maximale de 72 m/s. Les places d’engagement et de réapparition (football, basket, chercheur) sont aussi celles de référence. La disposition des plots de boost, les voitures, le stade et le code sont propres à Scarabolide.
 
 Les gestes du genre fonctionnent : demi-tour salto et « speed flip » (on annule la pirouette en poussant le stick à l’opposé), flick, wave dash, recharge de pirouette sur le ballon, aérien rapide. La physique avance à 120 Hz et l’image est calculée entre deux pas, sans saccade sur les écrans à 90 ou 120 images par seconde.
 
