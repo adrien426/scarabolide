@@ -3,7 +3,7 @@
 // présenter les appareils), puis tout passe directement d'un appareil à l'autre (WebRTC).
 // L'hôte fait tourner le match. Chaque invité envoie ses commandes datées, prédit l'action et se recale sur les photos de l'hôte.
 
-const NET_V = 15; // à augmenter dès que les messages ou la physique changent
+const NET_V = 16; // à augmenter dès que les messages ou la physique changent
 const PEERJS = ['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js', 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'];
 const ROOM = 'scarabolide-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PHASES = ['count', 'play', 'goal', 'replay', 'end'];
@@ -419,7 +419,8 @@ function netWorld(t, live, fresh) {
     MX.off = !!G.timed && !G.over && G.clock <= 0;
     modeBall(G.cars, ball, STEP);
     if (fresh && ball.impact > 8) bounceFx();
-    for (let k = 0; k < G.cars.length; k++) {
+    for (let j = 0; j < G.cars.length; j++) {
+      const k = t & 1 ? G.cars.length - 1 - j : j; // même ordre alterné que chez l'hôte
       if (!modeHits(k)) continue;
       const c = G.cars[k], s = hitBall(c, ball); if (s <= 0) continue;
       modeTouch(G.cars, c, ball, s);

@@ -137,10 +137,11 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   }
 
   // premier point de rendez-vous tenable, en comptant le détour pour bien se placer derrière le ballon
+  const jumpBall = kickoff && AR.hoop; // entre-deux du basket : on va chercher le ballon à sa retombée, pas avant
   let k = -1;
   for (let n = 1; n <= last; n += 2) {
     const q = PRED.pts[n], t = n * PRED.dt;
-    if (q.y > ball.r + 5) {
+    if (q.y > ball.r + (jumpBall ? 2 : 5)) {
       if (!L.aerial || q.y > 45 || car.boost < 40 || t < 0.6 || t > 2.6 || car.n.y < 0.95) continue;
       _bh.copy(q).sub(car.p).addScaledVector(car.v, -t); _bh.y += 0.5 * TUNE.g * t * t - (TUNE.jump + TUNE.hold * TUNE.holdT) * t;
       const need = _bh.multiplyScalar(2 / (t * t)).length(); _bt.copy(q).sub(car.p).setY(0).normalize();
@@ -169,12 +170,13 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   go(car, _bg, L, b, fast && (line > 0.5 || danger || kickoff || dist > 70));
   // en avance : ralentir pour frapper au bon moment
   if (!kickoff && !danger && line > 0.7 && T > 0.4 && car.v.length() * T > (dist - ball.r) * 1.25) { i.thr = 0; i.boost = false; }
+  if (jumpBall && T > 0.3 && car.v.length() > 22 && car.v.length() * T > dist * 1.08) { i.thr = car.v.length() * T > dist * 1.35 ? -0.5 : 0; i.boost = false; } // en avance sur l'entre-deux : lever le pied
   // à portée de panier : arriver à allure mesurée, et garder le saut pour le tir
   const shoot = AR.hoop && Math.hypot(ball.p.x, -side * AR.hoop.z - ball.p.z) < 75;
   if (shoot && !danger && close2(car, ball, 30) && car.v.length() > 30) { i.thr = 0; i.boost = false; }
   // saut puis pirouette au bon moment
   const now = _bt.copy(ball.p).sub(car.p), close = now.length(), rel = _bm.copy(ball.v).sub(car.v), rate = Math.max(1, -rel.dot(now) / close), ttc = (close - ball.r - 2.4) / rate, miss = Math.abs(now.x * rel.z - now.z * rel.x) / (Math.hypot(rel.x, rel.z) || 1);
-  if (!shoot && (b.hop || kickoff && L.plan > 0) && miss < 3.2 && ttc < b.tt && now.setY(0).normalize().dot(car.f) > 0.8 && (line > 0.6 || danger || kickoff) && car.v.length() > 17 && car.n.y > 0.9 && ball.p.y < 10) { b.seq = 0.001; i.jump = true; b.wait = 0; }
+  if (!shoot && (b.hop || kickoff && L.plan > 0) && miss < 3.2 && ttc < b.tt && now.setY(0).normalize().dot(car.f) > 0.8 && (line > 0.6 || danger || kickoff) && car.v.length() > (jumpBall ? 12 : 17) && car.n.y > 0.9 && ball.p.y < 10) { b.seq = 0.001; i.jump = true; b.wait = 0; }
 }
 // ballon chercheur : inutile de lui courir après, il revient tout seul. On monte la garde, et on se met en travers quand il arrive.
 function seekDrive(car, cars, ball, L, b) {

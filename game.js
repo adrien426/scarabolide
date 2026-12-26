@@ -268,15 +268,16 @@ function setup(o) {
   hud(true); renderer.compile(scene, cam);
 }
 // engagements : deux en diagonale, deux en retrait, un au fond (côté -z ; l'autre équipe en symétrie centrale)
-const SPOTS = { foot: [[-64, -80], [64, -80], [-8, -120], [8, -120], [0, -144]], basket: [[-48, -56], [48, -56], [-30, -86], [30, -86], [0, -60]] };
+// places d'engagement du genre (au basket et au chercheur, tout le monde part droit ; au foot, les diagonales à 45°)
+const SPOTS = { foot: [[-64, -80], [64, -80], [-8, -120], [8, -120], [0, -144]], basket: [[-48, -96], [48, -96], [-8, -88], [8, -88], [0, -100]], chercheur: [[-31.25, -144.4], [31.25, -144.4], [-62.5, -144.4], [62.5, -144.4]] };
 const TOSS = 31; // entre-deux du basket : le ballon est lancé en l'air au coup d'envoi (1 000 unités/s dans le vrai jeu)
 function kickoff() {
   if (AR.pit) return newRound();
   ball.p.set(0, ball.hh, 0); ball.v.set(0, 0, 0); ball.w.set(0, 0, 0);
-  const order = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+  const kind = AR.hoop ? 'basket' : AR.mode === 'chercheur' && !TUNE.seekSoft ? 'chercheur' : 'foot', spots = SPOTS[kind], order = spots.map((_, i) => i).sort(() => Math.random() - 0.5);
   for (const c of G.cars) {
-    const k = G.cars.filter(q => q.team === c.team).indexOf(c), [x, z] = SPOTS[AR.hoop ? 'basket' : 'foot'][order[k]], f = c.team ? -1 : 1;
-    c.reset(x * f, z * f, Math.abs(x) > 24 ? Math.atan2(-x * f, -z * f) : c.team ? Math.PI : 0); c.boost = 33; c.ai = null;
+    const k = G.cars.filter(q => q.team === c.team).indexOf(c), [x, z] = spots[order[k]], f = c.team ? -1 : 1;
+    c.reset(x * f, z * f, kind === 'foot' && Math.abs(x) > 24 ? Math.atan2(-Math.sign(x * f), -Math.sign(z * f)) : c.team ? Math.PI : 0); c.boost = 33; c.ai = null;
   }
   kickoffShow(); predict(ball); netKickoff();
 }
@@ -627,7 +628,7 @@ function tick(dt) {
   const live = G.phase === 'play';
   G.predT -= dt; if (G.predT <= 0) { if (live) predict(ball); G.predT = 0.08; afterTouch(); }
   for (const c of G.cars) {
-    if (c.dead > 0) { c.dead -= dt; if (c.dead <= 0) { const s = Math.sign(homeZ(c)); c.reset(pick(AR.hoop ? [-62, -50, 50, 62] : [-84, -72, 72, 84]), s * (AR.hoop ? 96 : 144), s > 0 ? Math.PI : 0); c.boost = 33; c.mesh.visible = true; if (c.human) snapCam(c); } continue; }
+    if (c.dead > 0) { c.dead -= dt; if (c.dead <= 0) { const s = Math.sign(homeZ(c)); c.reset(pick(AR.hoop ? [-60, -36, 36, 60] : [-84, -72, 72, 84]), s * (AR.hoop ? 96 : 144), s > 0 ? Math.PI : 0); c.boost = 33; c.mesh.visible = true; if (c.human) snapCam(c); } continue; }
     if (c.human) humanInput(c); else if (c.pid != null && netDrive(c)) { /* commandes d'un invité */ } else if (live) botThink(c, G.cars, ball, G.bots, dt, G.kick); else c.in = noInput();
     if (G.freeze && live) { if (G.hold > 0) { G.hold -= dt; c.in = noInput(); } else if (Math.abs(c.in.thr) > 0.1 || c.in.boost || c.in.jump) G.freeze = false; }
   }
@@ -656,7 +657,9 @@ function tick(dt) {
     modeBall(G.cars, ball, dt);
     if (ball.impact > 8) bounceFx();
   }
-  for (let k = 0; k < G.cars.length; k++) { if (!modeHits(k)) continue; const c = G.cars[k], s = hitBall(c, ball); if (s > 0) { onTouch(c, s); modeTouch(G.cars, c, ball, s); } }
+  // l'ordre s'inverse à chaque pas (le même chez l'hôte et les invités) : dans un duel au même instant, aucun camp n'est servi en premier
+  const odd = (G.net ? NET.tick : (G.step = (G.step || 0) + 1)) & 1;
+  for (let j = 0; j < G.cars.length; j++) { const k = odd ? G.cars.length - 1 - j : j; if (!modeHits(k)) continue; const c = G.cars[k], s = hitBall(c, ball); if (s > 0) { onTouch(c, s); modeTouch(G.cars, c, ball, s); } }
   if (G.drill === 'cibles') targetStep();
   if (scoredSide(ball)) return goal(ball.p.z);
   if (G.tuto) return tutoTick(dt);
