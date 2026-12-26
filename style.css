@@ -409,3 +409,9 @@ body.duo.playing[data-device=touch] #view{bottom:0}
 @media (max-height:520px){#big.pres{top:14%}.vscols li{padding:2px 8px;font-size:14px}.vscols li.vsteam{font-size:18px}#big .vs li small{display:inline;margin-left:6px;font-size:12px}.vscols li b{display:inline}.vs p{margin-bottom:5px}}
 @media (orientation:landscape){body.playing[data-device=touch] .vs{width:max(300px,calc(100vw - 370px))}}
 @media (orientation:portrait) and (max-width:700px){body.playing[data-device=touch] #big.pres{top:9%}}
+
+/* déplacer les boutons : un voile reçoit les doigts, les groupes sont entourés */
+#editPad{position:fixed;inset:0;z-index:30;touch-action:none}
+.editbar{position:absolute;left:50%;top:calc(66px + var(--st));translate:-50%;width:min(360px,82vw);display:grid;gap:6px;justify-items:center;text-align:center;padding:10px 14px;border-radius:14px;background:rgb(12 19 29/.94);border:1px solid var(--line);font-size:14px}
+#editPad .row{display:flex;gap:8px}#editPad button{margin:0;min-width:120px}#editPad .go{width:auto}
+body.editpad #pad>*,body.editpad #gauge{outline:2px dashed rgb(255 255 255/.65);outline-offset:3px}

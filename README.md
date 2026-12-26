@@ -155,6 +155,7 @@ Les gestes du genre fonctionnent : demi-tour salto et « speed flip » (on annul
 Les valeurs par défaut sont celles, courantes, des joueurs confirmés du genre (champ de vision 110, distance 270, hauteur 110, angle −4, sans tremblement). Sur un écran plus large que 16:9, comme celui d'un téléphone en paysage, le champ est un peu resserré pour que buts et voitures restent bien visibles. Dans **Réglages** :
 
 - caméra, sensibilités, zones mortes, taille et opacité des boutons tactiles ;
+- **Déplacer les boutons tactiles** : chaque groupe se glisse au doigt, avec une disposition pour le portrait et une pour le paysage (bouton « D’origine » pour revenir à la manette) ;
 - boutons réassignables pour la manette et le tactile (saut, boost, glisse, caméra, tonneaux, gaz, frein, regard arrière) ; choisir un bouton déjà pris échange les deux ;
 - taille du score et de la jauge, noms au-dessus des voitures, messages rapides ;
 - volumes séparés : général, moteur et boost, public, musique des menus ;
