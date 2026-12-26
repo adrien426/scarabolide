@@ -42,7 +42,9 @@ const NET = {
   bOff: new THREE.Vector3(), bSeen: new THREE.Vector3()
 };
 const isGuest = () => G.net && NET.role === 'client';
-const netName = () => cleanName(store.get('net', { name: '' }).name) || 'Joueur ' + (10 + Math.random() * 90 | 0);
+// sans pseudo, un nom tiré une fois : il reste le même d'une connexion à l'autre
+let netFallback = '';
+const netName = () => cleanName(store.get('net', { name: '' }).name) || (netFallback ||= 'Joueur ' + (10 + Math.random() * 90 | 0));
 // jeton au hasard, propre à cet onglet : l'hôte reconnaît celui qui revient après une coupure et lui rend sa voiture
 let netToken = '';
 function netTok() {
