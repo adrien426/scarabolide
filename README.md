@@ -186,7 +186,7 @@ Au doigt, les commandes sont placées comme sur une vraie manette : L2 et R2 aux
 
 Les menus sont faits pour un téléphone, droit ou couché : sur un écran couché et peu haut, les réglages du match sont sur deux colonnes, et le titre et le bouton Retour des écrans longs restent en haut pendant que le contenu défile.
 
-Ouvrir le lien, puis dans le menu du navigateur « Ajouter à l'écran d'accueil » : le jeu se lance ensuite en plein écran, sans barre d'adresse (sur iPhone, c'est la seule façon d'avoir le plein écran). La connexion reste nécessaire.
+Ouvrir le lien, puis dans le menu du navigateur « Ajouter à l'écran d'accueil » : le jeu se lance ensuite en plein écran, sans barre d'adresse (sur iPhone, c'est la seule façon d'avoir le plein écran). Après une première visite, il se lance aussi **sans réseau** (matchs contre les bots, entraînement, écran partagé) ; seul le jeu en ligne demande une connexion.
 
 L'écran reste allumé pendant une partie et le son se coupe quand on quitte l'application. En match, tous les bruitages sont synthétisés par le code : écho du stade, foule qui gronde, chante puis explose au but, pneus qui raclent en glisse (et crissent sur le parquet), roulement différent sur l’herbe, la neige, le sable, l’eau, la glace et le parquet, un moteur différent pour chaque voiture, celui de la voiture la plus proche entendu au passage, nitro d'un rival entendu de son côté, poteau qui sonne, filet qui claque, pluie et tonnerre. La musique des menus, composée pour le jeu, démarre au premier toucher et se tait pendant les matchs. La qualité d'image se règle seule et baisse si l'image rame ; *Réglages → Afficher les images par seconde* montre ce que donne le téléphone.
 
@@ -229,6 +229,8 @@ Dans une application Blazor, copier `index.html`, `style.css` et les fichiers `.
 | `game.js` | Match, entraînements, ralentis, menus, boucle principale |
 | `tuto.js` | Le tutoriel « Apprendre à jouer » : ses étapes, ses consignes et leurs réussites |
 | `manifest.webmanifest`, `icon-*.png` | Installation sur l'écran d'accueil du téléphone, en plein écran |
+| `sw.js` | Hors ligne : garde le jeu et ses bibliothèques après la première visite |
+| `layout.js` | Déplacement des boutons tactiles |
 | `assets.js` | Ballon, encodé dans le fichier |
 | `models.js` | But, filet, chalets et pelouse, construits par le code. Pour utiliser d'autres modèles, remplacer les entrées `cage`, `filet`, `chalet`, `vitres` et `turf` de `ASSETS` |
 
