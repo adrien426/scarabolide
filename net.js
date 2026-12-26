@@ -197,7 +197,7 @@ function netDrop(p) {
     // quelqu'un attendait une place : il la prend
     const next = NET.players.find(q => q.conn && !G.cars.some(m => m.pid === q.id)); if (next) netSeat(next);
   }
-  toast(`${p.name} est parti`); netLobby();
+  toast(`${p.name} a quitté la partie`); netLobby();
 }
 // change le conducteur d'une place (et sa voiture) en cours de match
 function netDress(c, r) {
