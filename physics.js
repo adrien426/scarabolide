@@ -105,9 +105,16 @@ class Ball {
     if (v.lengthSq() > TUNE.ballMax * TUNE.ballMax) v.setLength(TUNE.ballMax);
     p.addScaledVector(v, dt);
     this.floor = false; this.impact = 0;
+    // renvoyé hors du trou par une voiture (ou repassé sur le sol plein avant d'être passé dessous) : le sol le porte de nouveau
+    if (this.sunk && p.y > 0 && (p.y >= r || !HOOKS.open?.(p.x, p.z))) this.sunk = false;
     // au-dessus d'une alvéole ouverte, le sol ne retient plus le ballon : il tombe dans le trou
     if (!this.sunk && HOOKS.open && p.y < r && v.y <= 0 && HOOKS.open(p.x, p.z)) this.sunk = true;
-    if (this.sunk) { v.x *= 1 - 4 * dt; v.z *= 1 - 4 * dt; }
+    if (this.sunk) {
+      v.x *= 1 - 4 * dt; v.z *= 1 - 4 * dt;
+      // tombé dans un trou : le sol ne le retient plus, mais les murs toujours (sinon il sortait du terrain par le côté)
+      const d = arenaDist(p.x, AR.H / 2, p.z);
+      if (d < r) { const n = arenaNormal(_e.set(p.x, AR.H / 2, p.z), _n), vn = v.x * n.x + v.z * n.z; p.x += n.x * (r - d); p.z += n.z * (r - d); if (vn < 0) { v.x -= vn * n.x; v.z -= vn * n.z; } }
+    }
     else { const d = arenaDist(p.x, p.y, p.z); if (d < r) { if (this.disc) this.glide(d, dt); else this.rebound(d); } }
     if (AR.hoop) this.hoopHit();
     const wl = w.length();
