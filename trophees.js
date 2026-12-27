@@ -39,7 +39,7 @@ const TROPHIES = {
 const trophyIcon = tier => `<svg class="cup" viewBox="0 0 24 24" aria-hidden="true" style="--t:${TROPHY_TIERS[tier][1]}"><path d="M12 1 21.5 6.5v11L12 23 2.5 17.500v-11Z"/><path class="in" d="M8 7h8v3a4 4 0 0 1-3 3.9V16h2v2H9v-2h2v-2.100A4 4 0 0 1 8 10ZM6.500 8H8v3a2.500 2.500 0 0 1-1.500-2ZM17.500 8H16v3a2.500 2.500 0 0 0 1.500-2Z"/></svg>`;
 const TROPHY = (() => {
   let data = null; const queue = []; let showing = false;
-  const load = () => data || (data = (d => ({ got: d.got || {}, pw: Array.isArray(d.pw) ? d.pw : [], modes: Array.isArray(d.modes) ? d.modes : [] }))(store.get('trophees', {})));
+  const load = () => data || (data = (d => ({ got: d.got && typeof d.got === 'object' && !Array.isArray(d.got) ? d.got : {}, pw: Array.isArray(d.pw) ? d.pw : [], modes: Array.isArray(d.modes) ? d.modes : [] }))(store.get('trophees', {})));
   const save = () => store.set('trophees', data);
   const count = () => Object.keys(TROPHIES).filter(k => load().got[k]).length;
   function chime() { if (!SND.ctx) return; [0, 4, 7, 12].forEach((n, k) => SND.tone(784 * 2 ** (n / 12), 0.22, 'triangle', 0.13, undefined, k * 0.09)); }

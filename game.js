@@ -72,7 +72,10 @@ const variantOf = o => Object.keys(VARIANTS).find(k => Object.keys(RULES).every(
 const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', series: '1', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: 'clairon', banner: 'alveoles', anthems: true, glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
 const SAVED = store.get('set', {}); if (!(SAVED.v >= 2)) delete SAVED.time; if (!(SAVED.v >= 3)) delete SAVED.sens; if (!(SAVED.v >= 4)) delete SAVED.rollKeys; if (!(SAVED.v >= 5) && SAVED.finish === 'vernis') delete SAVED.finish; // d'anciens réglages ne masquent pas les nouvelles valeurs conseillées
 const SET = window.SET = { ...DEF, ...SAVED, v: 5 };
-for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS, anthem: ANTHEMS, banner: BANNERS })) if (!Object.hasOwn(o, SET[k])) SET[k] = DEF[k];
+// une sauvegarde abîmée ou venue d'une autre version ne doit jamais empêcher de démarrer : chaque réglage garde son type
+for (const k in DEF) if (typeof SET[k] !== typeof DEF[k] || Array.isArray(SET[k]) !== Array.isArray(DEF[k]) || Number.isNaN(SET[k])) SET[k] = DEF[k];
+for (const [k, o] of Object.entries({ quality: ['auto', '0', '1', '2', '3'], size: ['1', '2', '3', '4'], time: ['0', '2', '3', '5', '10', '20'], preset: ['0', '1', '2', '3', '4', '5'] })) if (!o.includes(SET[k])) SET[k] = DEF[k];
+for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS, anthem: ANTHEMS, banner: BANNERS, trail: TRAILS, topper: TOPPERS, boom: BOOMS, glow: GLOWS })) if (!Object.hasOwn(o, SET[k])) SET[k] = DEF[k];
 // « au hasard » : un autre stade à chaque nouveau match
 let stadeHasard = pick(Object.keys(STADES));
 function stadeFor(next) { if (SET.stade !== 'hasard') return SET.stade; if (next) stadeHasard = pick(Object.keys(STADES).filter(k => k !== stadeHasard)); return stadeHasard; }
@@ -94,6 +97,7 @@ function rules(std, o = SET) {
   TUNE.resp = +o.mResp; TUNE.ballMax *= +o.mMax; TUNE.type = o.mType; TUNE.every = +o.mRate;
 }
 const PROF = store.get('prof', { elo: 300, m: 0, w: 0, but: 0, tir: 0, passe: 0, arret: 0, demo: 0, best: 0, rings: 0, slalom: 0 });
+for (const k of ['elo', 'm', 'w', 'but', 'tir', 'passe', 'arret', 'demo', 'best', 'rings', 'slalom', 'xp']) if (k in PROF && !Number.isFinite(PROF[k])) PROF[k] = k === 'elo' ? 300 : 0; // sauvegarde abîmée
 initXp(); lockedOut(SET);
 const RANKS = ['Bronze', 'Argent', 'Or', 'Platine', 'Diamant', 'Maître', 'Grand maître', 'Légende de la Ruche'];
 const DRILLS = {

@@ -2,7 +2,8 @@
 // L'atelier : en entraînement libre, on garde l'instant d'un ballon en mouvement et la place de sa voiture. Une à dix
 // de ces prises font un exercice, qu'un code (ou un lien) permet de donner à quelqu'un.
 const AT_MAX = 10, AT_SHOT = 19;
-const atLoad = () => store.get('atelier', { draft: [], list: [] });
+// une sauvegarde abîmée ne doit pas casser l'écran : seuls les tirs et les exercices lisibles sont gardés
+const atLoad = () => { const a = store.get('atelier', {}), good = (L, ok) => Array.isArray(L) ? L.filter(x => x && ok(x)) : []; return { draft: good(a.draft, s => [s.p, s.v, s.c].every(Array.isArray)), list: good(a.list, x => typeof x.code === 'string') }; };
 const atSave = v => store.set('atelier', v);
 
 // un tir : ballon (position, vitesse), voiture (place, cap) et « à arrêter », sur 19 octets
