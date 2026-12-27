@@ -244,8 +244,9 @@ function addCar(r, net) {
 function setup(o) {
   viewStop(true); ANTHEM.stop(); tapeReset(); clearCars(); fx.clear(); rb.clear(); showsClear(); boom.t = 2.9; wreck.clear(); skids.clear(); tracks.clear(); showGates(false); if (targetM) targetM.visible = false; tutoHide(); document.body.classList.toggle('tuto', o.drill === 'tuto');
   // en classé : le jeu, le format et la durée viennent de la file choisie, avec les règles standard
-  const net = o.net, file = o.ranked && PLAYLISTS[o.ranked.pl], cup = o.cup ? cupLoad() : null, opt = net ? net.cfg : file ? { ...RULES, mode: file.mode, size: String(file.size), time: '5' } : cup ? { ...RULES, mode: cup.mode, size: String(cup.size), time: '3' } : SET;
-  G.cup = cup ? { opp: cupOpponent(cup), round: cup.round } : null;
+  const net = o.net, file = o.ranked && PLAYLISTS[o.ranked.pl], league = o.cup === 'league' ? leagueLoad() : null, step = league && leagueNext(league), cup = o.cup === 'league' ? step && league : o.cup ? cupLoad() : null, opt = net ? net.cfg : file ? { ...RULES, mode: file.mode, size: String(file.size), time: '5' } : cup ? { ...RULES, mode: cup.mode, size: String(cup.size), time: '3' } : SET;
+  // coupe ou championnat : l'adversaire et le nom du tour
+  G.cup = !cup ? null : step ? { league: true, opp: step.opp, label: step.label } : { opp: cupOpponent(cup), round: cup.round, label: CUP_ROUNDS[cup.round] };
   const mode = o.drill ? 'foot' : opt.mode || 'foot'; // les exercices se font au football
   // à deux sur le même écran : seulement pour un match amical, pas en ligne ni en coupe ou en classé
   G.duo = !o.demo && !o.drill && !net && !o.cup && !o.ranked && o.duo && o.duo !== 'non' ? o.duo : null; if (!G.duo) duoStop();
@@ -280,7 +281,7 @@ function setup(o) {
   if (o.drill) drillNext(); else {
     G.intro = net ? INTRO : calm || o.keep ? 0 : INTRO; G.held = true;
     if (isGuest()) kickoffShow(); else kickoff();
-    if (G.intro && !net?.late) presentation(AR.pit ? `Chacun pour soi : ${EJ.target} manche${EJ.target > 1 ? 's' : ''} pour gagner` : G.cup ? `${CUP_ROUNDS[G.cup.round]} contre les ${cupName(G.cup.opp)}, stade ${STADES[W.stade].name}` : `${TEAMS[0].name} contre ${TEAMS[1].name}, stade ${STADES[W.stade].name}${AR.forme === 'standard' ? '' : `, terrain ${FORMES[AR.forme].name.toLowerCase()}`}${G.series ? ` · match ${G.series.wins[0] + G.series.wins[1] + 1} de la série` : ''}`);
+    if (G.intro && !net?.late) presentation(AR.pit ? `Chacun pour soi : ${EJ.target} manche${EJ.target > 1 ? 's' : ''} pour gagner` : G.cup ? `${G.cup.label} contre les ${cupName(G.cup.opp)}, stade ${STADES[W.stade].name}` : `${TEAMS[0].name} contre ${TEAMS[1].name}, stade ${STADES[W.stade].name}${AR.forme === 'standard' ? '' : `, terrain ${FORMES[AR.forme].name.toLowerCase()}`}${G.series ? ` · match ${G.series.wins[0] + G.series.wins[1] + 1} de la série` : ''}`);
   }
   const later = o.drill ? 0 : (G.intro || 0) * 1000; // les astuces attendent la fin de la présentation
   if (device === 'touch' && !o.drill && !G.duo && !store.get('hint', {}).pad) { store.set('hint', { ...store.get('hint', {}), pad: 1 }); setTimeout(() => toast('L1 et R1 en haut : tonneaux. La croix : messages', 4500), later + 1500); }
@@ -723,7 +724,7 @@ const table = () => AR.pit ? soloTable() : `<table class="${G.cars.length > 6 ? 
 // podium : les vainqueurs devant la caméra, le meilleur au centre
 function podium(team) {
   G.phase = 'end'; big(); $('feed').textContent = ''; showGates(false); tutoHide(); if (!G.duo) SND.final(); VOIX.end(team);
-  $('again').textContent = G.cup ? 'Voir le tableau' : G.ranked ? 'Match suivant' : isGuest() ? 'En attente de l’hôte' : 'Rejouer'; $('again').disabled = !G.ranked && isGuest(); $('toRoom').hidden = !!G.ranked || !G.net || isGuest(); $('watch').hidden = !tapeReady();
+  $('again').textContent = G.cup ? G.cup.league ? 'Voir le classement' : 'Voir le tableau' : G.ranked ? 'Match suivant' : isGuest() ? 'En attente de l’hôte' : 'Rejouer'; $('again').disabled = !G.ranked && isGuest(); $('toRoom').hidden = !!G.ranked || !G.net || isGuest(); $('watch').hidden = !tapeReady();
   for (const c of G.cars) { c.mesh.visible = false; c.dead = 0; c.off.set(0, 0, 0); c.qoff.identity(); }
   if (AR.pit) PLATE.reset(); // le podium se pose sur un rayon entier
   G.win = AR.pit ? standings().slice(0, 3) : G.cars.filter(c => c.team === team).sort((a, b) => b.st.pts - a.st.pts); const spots = G.win.length === 2 ? [[-1.75, 0.45, 0.45], [2.05, -1.05, 0.1]] : G.win.length === 4 ? [[-1.7, 0.5, 0.4], [1.9, -0.7, 0.15], [-4.6, -4, 0.55], [4.9, -4.8, 0.05]] : [[0, 0, 0.3], [3.4, -3.8, 0.1], [-3.5, -3.8, 0.5]]; G.win.forEach((c, k) => { c.reset(...spots[k]); c.mesh.visible = true; }); ballM.visible = false; ball.p.set(0, ball.r, -40); ball.v.set(0, 0, 0); NET.bOff.set(0, 0, 0); camSnap = true;
@@ -773,7 +774,7 @@ function endText(team) {
   $('endT').textContent = AR.pit ? win ? 'Victoire !' : `${standings()[0].name} gagne` : `${win ? 'Victoire' : 'Défaite'} ${G.score[mine]} à ${G.score[1 - mine]}`; $('endBody').innerHTML = table(); BILAN.render($('endBody')); if (win) SND.goal(); else SND.tone(300, 0.6, 'triangle', 0.25, 120);
   // le palmarès ne compte pas les parties aux règles spéciales
   let xp = '', res = null;
-  const cup = G.cup ? cupRecord(G.score[mine], G.score[1 - mine]) : null;
+  const cup = G.cup ? (G.cup.league ? leagueRecord : cupRecord)(G.score[mine], G.score[1 - mine]) : null;
   if (G.cup || G.net || !special()) {
     PROF.m++; PROF.w += +win; for (const k of ['but', 'tir', 'passe', 'arret', 'demo']) PROF[k] += me.st[k];
     const faits = defisApply({ ...me.st, win, mvp: !!me.mvp, mode: AR.mode });
@@ -786,7 +787,7 @@ function endText(team) {
     TROPHY.sync(PROF, store.get('hint', {}));
     const r = G.ranked && classement()[G.ranked.pl]; if (r && r.m >= PLACEMENTS) TROPHY.rank(r.mmr);
   }
-  remember({ mode: AR.mode, size: G.cars.length / 2, win, sc: AR.pit ? null : [G.score[mine], G.score[1 - mine]], kind: G.ranked ? 'classé' : G.cup ? 'coupe' : G.net ? 'amis' : 'amical', pl: G.ranked?.pl, d: res?.d ?? null, st: [me.st.but, me.st.passe, me.st.arret, me.st.tir] });
+  remember({ mode: AR.mode, size: G.cars.length / 2, win, sc: AR.pit ? null : [G.score[mine], G.score[1 - mine]], kind: G.ranked ? 'classé' : G.cup ? G.cup.league ? 'championnat' : 'coupe' : G.net ? 'amis' : 'amical', pl: G.ranked?.pl, d: res?.d ?? null, st: [me.st.but, me.st.passe, me.st.arret, me.st.tir] });
   $('endP').textContent = (me.mvp && !AR.pit ? 'Meilleur joueur du match. ' : '') + (cup ? cup.text : res ? res.text : G.net ? 'Match entre amis : le rang ne change pas.' : 'Match amical : le rang se joue en Classé.') + suite + xp; show('end');
 }
 // huit rangs, chacun en trois paliers (I à III) de quatre divisions, comme sur console
@@ -934,7 +935,7 @@ function show(id) {
   if (id) { document.body.dataset.ui = '1'; if (device === 'gp') document.querySelector(`#${id} button`)?.focus(); } else delete document.body.dataset.ui;
   const live = !G.demo && G.phase !== 'end' && (!id || id === 'pause' || (id === 'settings' && setFrom === 'pause')); document.body.classList.toggle('paused', live && !!id); $('hud').hidden = !live; $('pad').hidden = !live || !!id; document.body.classList.toggle('playing', live);
   if (id) { window.padReset?.(); closeQuick(); $('board').hidden = true; }
-  if (id === 'stats') drawStats(); if (id === 'ranked') drawRanked(); if (id === 'garage') drawGarage(); if (id === 'cup') drawCup(); if (id === 'atelier') drawAtelier(); if (id === 'train') drawPacks(); if (id === 'home') { playSub(); $('learn').hidden = !!store.get('hint', {}).tuto || PROF.m > 2; const n = defisFaits(); document.querySelector('#home [data-to=stats]').replaceChildren('Profil ', el('em', '', `défis ${n}/3`)); } if (!id && G.tuto) tutoShow(); layout();
+  if (id === 'stats') drawStats(); if (id === 'ranked') drawRanked(); if (id === 'garage') drawGarage(); if (id === 'cup') drawCup(); if (id === 'league') drawLeague(); if (id === 'atelier') drawAtelier(); if (id === 'train') drawPacks(); if (id === 'home') { playSub(); $('learn').hidden = !!store.get('hint', {}).tuto || PROF.m > 2; const n = defisFaits(); document.querySelector('#home [data-to=stats]').replaceChildren('Profil ', el('em', '', `défis ${n}/3`)); } if (!id && G.tuto) tutoShow(); layout();
 }
 // l'écran ne s'éteint pas tant qu'on joue, même à la manette
 let awake = null;
@@ -956,7 +957,7 @@ function menu() { rankedForfeit(); rankedStop(); if (NET.role || NET.peer) netLe
 window.onOptions = () => { if (G.demo) return; if (G.viewing) return viewStop(); if (current === 'pause') { SND.start(); SND.on = SET.sound; G.paused = false; show(''); } else if (!current && G.phase !== 'end') { G.paused = !G.net; pauseBody(); show('pause'); } };
 const pauseBody = () => {
   $('pauseT').textContent = G.net ? 'Menu' : 'Pause'; $('restart').hidden = G.net || !!G.ranked || !!G.cup;
-  $('pauseBody').innerHTML = G.drill ? '' : AR.pit ? table() + (G.net ? '<p class="note">La manche continue pendant ce temps.</p>' : '') : (G.ranked ? '<p class="note">Match classé : le quitter compte comme une défaite.</p>' : G.cup ? '<p class="note">Match de coupe : si tu le quittes, il restera à jouer.</p>' : '') + `<p class="pscore"><b class="ta">${G.cup ? 'Toi' : TEAMS[0].name} ${G.score[0]}</b><b class="tb">${G.score[1]} ${G.cup ? cupName(G.cup.opp) : TEAMS[1].name}</b><span>${$('clock').textContent}</span></p>` + table() + (G.net ? `<p class="note">Le match continue pendant ce temps.${isGuest() && NET.ping ? ` Temps de réponse : ${Math.round(NET.ping)} ms.` : ''}</p>` : '');
+  $('pauseBody').innerHTML = G.drill ? '' : AR.pit ? table() + (G.net ? '<p class="note">La manche continue pendant ce temps.</p>' : '') : (G.ranked ? '<p class="note">Match classé : le quitter compte comme une défaite.</p>' : G.cup ? `<p class="note">Match de ${G.cup.league ? 'championnat' : 'coupe'} : si tu le quittes, il restera à jouer.</p>` : '') + `<p class="pscore"><b class="ta">${G.cup ? 'Toi' : TEAMS[0].name} ${G.score[0]}</b><b class="tb">${G.score[1]} ${G.cup ? cupName(G.cup.opp) : TEAMS[1].name}</b><span>${$('clock').textContent}</span></p>` + table() + (G.net ? `<p class="note">Le match continue pendant ce temps.${isGuest() && NET.ping ? ` Temps de réponse : ${Math.round(NET.ping)} ms.` : ''}</p>` : '');
 };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && G.viewing) VIEW.play = false; else if (document.hidden && !G.demo && !current) window.onOptions();
@@ -1160,11 +1161,12 @@ document.addEventListener('click', e => {
   if (b.dataset.pack) return launch(packLaunch(b.dataset.pack));
   if (b.dataset.queue) return rankedPlay(b.dataset.queue);
   if (b.dataset.cup) return cupAction(b.dataset.cup);
+  if (b.dataset.league) return leagueAction(b.dataset.league);
   if (b.dataset.at) return atAction(b);
   if (b.dataset.preset) { const p = PRESETS[b.dataset.preset]; for (const k of CAMKEYS) SET[k] = p[1][k] ?? CFG[k]; store.set('set', SET); drawSettings(); document.querySelector(`[data-preset=${b.dataset.preset}]`).focus(); return; }
   if (b.dataset.reset) { Object.assign(SET, b.dataset.reset === 'cfg' ? CFG : b.dataset.reset === 'bind' ? { bind: { ...DEFBIND } } : RULES); store.set('set', SET); drawSetup(); drawSettings(); padStyle(); padLabels(G.drill === 'tuto' ? DEFBIND : SET.bind); if (!G.demo) TUNE.dz = SET.dzDodge; document.querySelector(`[data-reset=${b.dataset.reset}]`).focus(); return; }
   if (b.dataset.to) { if (b.dataset.to === 'settings' && current !== 'credits') setFrom = 'home'; return show(b.dataset.to); }
-  ({ play: () => launch({ duo: SET.duo }), play2: () => launch({ duo: SET.duo }), bPause: () => window.onOptions(), bReset: () => drillNext(), bKeep: atKeep, resume: () => window.onOptions(), restart: () => launch({ ...G.last, keep: true, series: G.series }), searchStop: rankedCancel, watch: viewStart, again: () => { if (G.cup) { menu(); return show('cup'); } if (G.ranked) return rankedPlay(G.ranked.pl); if (G.net) return netStart(); if (G.drill !== 'tuto') return launch({ ...G.last, series: G.series && !G.series.over ? G.series : null }); SET.level = 'facile'; store.set('set', SET); drawSetup(); launch({}); }, coachSkip: () => tutoSkip(), quit: menu, endQuit: menu, pSettings: () => { setFrom = 'pause'; show('settings'); }, setBack: () => show(setFrom) })[b.id]?.();
+  ({ play: () => launch({ duo: SET.duo }), play2: () => launch({ duo: SET.duo }), bPause: () => window.onOptions(), bReset: () => drillNext(), bKeep: atKeep, resume: () => window.onOptions(), restart: () => launch({ ...G.last, keep: true, series: G.series }), searchStop: rankedCancel, watch: viewStart, again: () => { if (G.cup) { const to = G.cup.league ? 'league' : 'cup'; menu(); return show(to); } if (G.ranked) return rankedPlay(G.ranked.pl); if (G.net) return netStart(); if (G.drill !== 'tuto') return launch({ ...G.last, series: G.series && !G.series.over ? G.series : null }); SET.level = 'facile'; store.set('set', SET); drawSetup(); launch({}); }, coachSkip: () => tutoSkip(), quit: menu, endQuit: menu, pSettings: () => { setFrom = 'pause'; show('settings'); }, setBack: () => show(setFrom) })[b.id]?.();
 });
 // un deuxième doigt (l'autre pouce tient le stick) ne produit pas de clic : on l'écoute à part
 $('coachSkip').addEventListener('pointerup', e => { if (!e.isPrimary) tutoSkip(); });
