@@ -1215,7 +1215,7 @@ function sync(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const real = (now - prev) / 1000, dt = Math.min(0.05, real); prev = now; clockT += dt; watchPerf(real); showFps(real);
+  const real = Math.max(0, (now - prev) / 1000), dt = Math.min(0.05, real); prev = now; clockT += dt; watchPerf(real); showFps(real); // jamais de temps négatif
   netDt = Math.min(0.25, real); // en ligne, le match suit le temps réel même si l'image rame
   pollPads(); update(dt); renderer.setRenderTarget(null);
   if (duoSplit()) duoRender(dt); else { renderer.render(scene, cam); if (QUAL[PERF.lvl].post) post.run(); }
