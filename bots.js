@@ -65,7 +65,7 @@ function botThink(car, cars, ball, level, dt, kickoff) {
 function botPower(car, cars, ball, L, dt) {
   const i = car.in, b = car.ai; i.use = false;
   if (!b) return;
-  if (AR.mode === 'aiguillon') { i.use = !!b.shoot && !car.prevUse; b.shoot = false; return; }
+  if (carrying()) { i.use = !!b.shoot && !car.prevUse; b.shoot = false; return; }
   if (!car.pw || car.dead > 0) { b.pwd = 0.4 + Math.random() * 1.4 + L.lag * 4; b.held = 0; return; }
   b.held = (b.held || 0) + dt;
   if ((b.pwd -= dt) > 0 || car.prevUse) return; // prevUse : relâcher avant de rappuyer
@@ -114,7 +114,7 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   if (b.nap > 0 && !kickoff) { b.nap -= step; i.thr = car.v.length() < 15 ? 0.6 : 0; return; }
 
   if (AR.mode === 'chercheur' && seekDrive(car, cars, ball, L, b)) return;
-  if (AR.mode === 'aiguillon' && stingDrive(car, cars, ball, L, b)) return;
+  if (carrying() && stingDrive(car, cars, ball, L, b)) return;
   const hz = homeZ(car), side = Math.sign(hz), near = PRED.pts[8], danger = PRED.goal === side, B = L.bold || 0;
   // rôle : le premier à pouvoir jouer le ballon attaque, le suivant soutient, le dernier couvre
   const time = c => eta(c, near, ball, 1, c.boost > 15, B) + ((c.p.z - near.z) * side < 0 ? 0.7 : 0) + (c.dead > 0 ? 9 : 0);
@@ -278,6 +278,13 @@ function go(car, g, L, b, rush) {
   const i = car.in, d = _bl.copy(g).sub(car.p);
   // depuis une cage : ressortir par l'ouverture
   if (Math.abs(car.p.z) > AR.L - 2 && Math.abs(g.z) < AR.L - 5) d.set(clamp(car.p.x, -18, 18) - car.p.x, 0, -Math.sign(car.p.z) * 30);
+  // une colonne du Labo barre la route : passer à côté, du côté où l'on est déjà le plus
+  if (AR.cols) for (const c of AR.cols) {
+    const len2 = d.x * d.x + d.z * d.z, t = ((c.x - car.p.x) * d.x + (c.z - car.p.z) * d.z) / (len2 || 1); if (t <= 0 || t >= 1) continue;
+    let px = car.p.x + d.x * t - c.x, pz = car.p.z + d.z * t - c.z, off = Math.hypot(px, pz); if (off > c.r + 4) continue;
+    if (off < 0.5) { px = -d.z; pz = d.x; off = Math.sqrt(len2); }
+    d.set(c.x + px / off * (c.r + 9) - car.p.x, 0, c.z + pz / off * (c.r + 9) - car.p.z); break;
+  }
   if (car.n.y < 0.7) d.y = -40; // redescendre du mur
   const x = -d.dot(car.x), y = d.dot(car.f), a = Math.atan2(x, y), dist = Math.hypot(x, y), vf = car.v.dot(car.f);
   b.stall = car.v.length() < 3.5 ? (b.stall || 0) + b.step : 0;
@@ -303,12 +310,14 @@ function dashFlip(car, b, dt) {
   if (t > 0.4 && car.grounded || t > 2.2) b.dash = 0;
 }
 
-// ---------- aiguillon : porter au but, escorter le porteur, ou le lui arracher ----------
+// ---------- aiguillon et essai : porter au but, escorter le porteur, ou le lui arracher ----------
 function stingDrive(car, cars, ball, L, b) {
   const c = cars[MX.carrier]; if (!c) return false;
   const side = Math.sign(homeZ(car)); // +1 ou -1 : le côté de ma cage
+  const gw = AR.GW || AR.W * 0.6; // à l'essai, tout le mur du fond compte
   if (c === car) {
-    go(car, _bg.set(clamp(car.p.x * 0.35, -AR.GW * 0.5, AR.GW * 0.5), 0, -side * (AR.L + 6)), L, b, true);
+    if (AR.zone) return essaiRun(car, cars, ball, L, b, side);
+    go(car, _bg.set(clamp(car.p.x * 0.35, -gw * 0.5, gw * 0.5), 0, -side * (AR.L + 6)), L, b, true);
     // la cage à portée et dans l'axe : on lance ; plutôt que de le voir s'échapper, on le lance aussi
     const dz = -side * AR.L - car.p.z, t = dz / (car.f.z || 1e-3);
     if (car.f.z * -side > 0.8 && Math.abs(dz) < 24 + 24 * L.plan && Math.abs(car.p.x + car.f.x * t) < AR.GW * 0.85 && Math.random() < 0.08 + L.plan * 0.3) b.shoot = true;
@@ -322,11 +331,23 @@ function stingDrive(car, cars, ball, L, b) {
   }
   // à plusieurs, le dernier reste entre le porteur et la cage, tant que celui-ci n'est pas trop près
   const own = side * AR.L, mates = cars.filter(o => o.team === car.team && o.dead <= 0), last = mates.reduce((a, o) => Math.abs(own - o.p.z) < Math.abs(own - a.p.z) ? o : a, car);
-  if (mates.length > 1 && last === car && L.plan && Math.abs(own - c.p.z) > 60) { go(car, _bg.set(clamp(c.p.x * 0.4, -AR.GW, AR.GW), 0, lerp(c.p.z, own, 0.65)), L, b, false); if (car.p.distanceTo(_bg) < 14) car.in.thr = 0; return true; }
+  if (mates.length > 1 && last === car && L.plan && Math.abs(own - c.p.z) > 60) { go(car, _bg.set(clamp(c.p.x * (AR.zone ? 0.8 : 0.4), -gw, gw), 0, lerp(c.p.z, own, 0.65)), L, b, false); if (car.p.distanceTo(_bg) < 14) car.in.thr = 0; return true; }
   // dépassé : lui courir après ne sert à rien, on revient se placer entre lui et la cage
-  if (L.plan && Math.abs(own - car.p.z) > Math.abs(own - c.p.z) + 8 && car.p.distanceTo(c.p) > 16) { go(car, _bg.set(clamp(c.p.x * 0.5, -AR.GW, AR.GW), 0, lerp(c.p.z, own, 0.6)), L, b, true); return true; }
+  if (L.plan && Math.abs(own - car.p.z) > Math.abs(own - c.p.z) + 8 && car.p.distanceTo(c.p) > 16) { go(car, _bg.set(clamp(c.p.x * (AR.zone ? 0.8 : 0.5), -gw, gw), 0, lerp(c.p.z, own, 0.6)), L, b, true); return true; }
   const t = Math.min(1.2, car.p.distanceTo(c.p) / 60) * L.plan;
   go(car, _bg.set(clamp(c.p.x + c.v.x * t, -AR.W + 6, AR.W - 6), 0, clamp(c.p.z + c.v.z * t, -AR.L + 4, AR.L - 4)), L, b, true);
+  return true;
+}
+
+// porteur à l'essai : filer vers l'en-but, contourner l'adversaire qui barre la route, passer au loin quand on va être pris
+function essaiRun(car, cars, ball, L, b, side) {
+  const goal = -side * (AR.L - AR.zone * 0.4); let near = null, nd = 1e9;
+  for (const o of cars) { if (o.team === car.team || o.dead > 0) continue; const ahead = (o.p.z - car.p.z) * -side, d = o.p.distanceTo(car.p); if (ahead > -4 && d < nd) { nd = d; near = o; } }
+  let x = car.p.x * 0.9;
+  if (near && nd < 34 && L.plan) x = near.p.x > car.p.x ? near.p.x - 24 : near.p.x + 24;
+  go(car, _bg.set(clamp(x, -AR.W + 14, AR.W - 14), 0, goal), L, b, true);
+  const left = (goal - car.p.z) * -side; // distance qui reste jusqu'à l'en-but
+  if (car.f.z * -side > 0.6 && left > 6 && left < 62 && (near && nd < 18 && L.skill > 0.3 || MX.carry < 0.8) && Math.random() < 0.3) b.shoot = true;
   return true;
 }
 

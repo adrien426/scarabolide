@@ -6,13 +6,17 @@ const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getI
 // options de match, comme les parties privées du genre
 const MUT = {
   goals: ['Buts pour gagner', [['0', 'Sans limite'], ['1', '1'], ['3', '3'], ['5', '5']]],
-  mBoost: ['Boost', [['normal', 'Normal'], ['infini', 'Illimité'], ['recharge', 'Se recharge'], ['aucun', 'Aucun']]],
+  mBoost: ['Boost', [['normal', 'Normal'], ['infini', 'Illimité'], ['recharge', 'Se recharge'], ['lent', 'Recharge lente'], ['rapide', 'Recharge rapide'], ['aucun', 'Aucun']]],
   mPower: ['Puissance du boost', [['1', '×1'], ['1.5', '×1,5'], ['2', '×2'], ['10', '×10']]],
   mGrav: ['Gravité', [['0.5', 'Faible'], ['1', 'Normale'], ['1.5', 'Forte'], ['2.5', 'Énorme']]],
   mSize: ['Taille du ballon', [['0.65', 'Petit'], ['1', 'Normale'], ['1.4', 'Grand'], ['1.9', 'Géant']]],
   mWeight: ['Poids du ballon', [['0.5', 'Léger'], ['1', 'Normal'], ['2', 'Lourd']]],
   mBounce: ['Rebond du ballon', [['0.3', 'Faible'], ['0.6', 'Normal'], ['0.8', 'Fort'], ['0.95', 'Fou']]],
-  mDemo: ['Démolitions', [['normal', 'Normales'], ['non', 'Aucune'], ['contact', 'Au contact']]],
+  mDemo: ['Démolitions', [['normal', 'Normales'], ['non', 'Aucune'], ['contact', 'Au contact'], ['amis', 'Tirs amis']]],
+  mResp: ['Retour après démolition', [['3', '3 s'], ['2', '2 s'], ['1', '1 s']]],
+  mMax: ['Vitesse maximale du ballon', [['0.25', 'Très lente'], ['0.4', 'Lente'], ['1', 'Normale']]],
+  mType: ['Type de ballon', [['auto', 'Celui du jeu'], ['palet', 'Palet'], ['basket', 'Basket']]],
+  mRate: ['Un nouveau pouvoir toutes les', [['5', '5 s'], ['10', '10 s'], ['20', '20 s']]],
   mSpeed: ['Vitesse du jeu', [['0.6', 'Ralentie'], ['1', 'Normale'], ['1.25', 'Rapide']]],
   mGhost: ['Ballon fantôme', [['non', 'Non'], ['oui', 'Oui']]],
   mRumble: ['Pouvoirs', [['non', 'Non'], ['oui', 'Oui']]],
@@ -26,18 +30,21 @@ const VARIANTS = {
   lune: ['Clair de lune', 'Faible gravité : tout le monde vole.', { mGrav: '0.5', mBoost: 'recharge' }],
   vitesse: ['Démons de vitesse', 'Jeu plus rapide, chaque contact démolit.', { mSpeed: '1.25', mBoost: 'infini', mDemo: 'contact' }],
   folle: ['Balle folle', 'Un petit ballon qui rebondit partout.', { mSize: '0.65', mBounce: '0.95' }],
+  derby: ['Carambolage', 'Chaque contact démolit, et l’on revient aussitôt.', { mDemo: 'contact', mResp: '1', mBoost: 'rapide' }],
   fantome: ['Ballon fantôme', 'Le ballon ne se montre que par éclairs : suis son ombre au sol.', { mGhost: 'oui' }],
   pouvoirs: ['Avec pouvoirs', 'Les huit pouvoirs s’invitent dans ce jeu.', { mRumble: 'oui' }]
 };
 const SKIES = { auto: 'Varié', couchant: 'Couchant', jour: 'Jour', nuit: 'Nuit' };
 const STADE_CHOICES = { ...Object.fromEntries(Object.entries(STADES).map(([k, v]) => [k, v.name])), hasard: 'Au hasard' };
-const MODES = { foot: 'Football', pouvoirs: 'Pouvoirs', alveoles: 'Alvéoles', chercheur: 'Chercheur', aiguillon: 'Aiguillon', basket: 'Basket', hockey: 'Hockey', ejection: 'Éjection' };
+const TYPED = ['foot', 'pouvoirs', 'chercheur', 'aiguillon', 'essai']; // les jeux dont on peut changer le ballon
+const MODES = { foot: 'Football', pouvoirs: 'Pouvoirs', alveoles: 'Alvéoles', chercheur: 'Chercheur', aiguillon: 'Aiguillon', essai: 'Essai', basket: 'Basket', hockey: 'Hockey', ejection: 'Éjection' };
 const MODE_NOTES = {
   foot: 'Le jeu de base : des voitures, un ballon, deux cages.',
   pouvoirs: 'Un pouvoir tombe toutes les dix secondes : aimant, givre, miel, rafale… L3 (ou F) pour le lancer.',
   alveoles: 'Pas de cages : frappe le ballon au sol chez l’adversaire pour briser ses alvéoles, puis fais-le tomber dans le trou.',
   chercheur: 'Après la première touche, le ballon fonce tout seul vers le but adverse, et plus vite à chaque reprise. Renvoie-le !',
   aiguillon: 'Le ballon se plante sur la voiture qui le touche : file au but avec lui, ou lance-le (L3 ou F). Un choc adverse te l’arrache, et au bout de sept secondes il s’échappe.',
+  essai: 'Pas de cages : porte le ballon jusqu’à l’en-but adverse, ou lance-le (L3 ou F) pour qu’il y touche le sol. Il se prend d’une touche, et un choc adverse te l’arrache.',
   basket: 'Deux paniers, un terrain en bois : saute pour marquer.',
   hockey: 'Un palet qui glisse sur la glace.',
   ejection: 'Chacun pour soi, sans ballon : les alvéoles cèdent sous les roues et on se pousse dans le miel. Le dernier en jeu gagne la manche. L3 (ou F) pour charger.'
@@ -57,15 +64,15 @@ const PRESETS = {
   large: ['Vue large', { dist: 340, height: 140, angle: -6, stiff: 0.35 }]
 };
 const CAMKEYS = ['fov', 'dist', 'height', 'angle', 'stiff', 'swivel', 'trans'];
-const RULES = { goals: '0', mBoost: 'normal', mPower: '1', mGrav: '1', mSize: '1', mWeight: '1', mBounce: '0.6', mDemo: 'normal', mSpeed: '1', mGhost: 'non', mRumble: 'non', mSeek: 'reel' };
+const RULES = { goals: '0', mBoost: 'normal', mPower: '1', mGrav: '1', mSize: '1', mWeight: '1', mBounce: '0.6', mDemo: 'normal', mSpeed: '1', mGhost: 'non', mRumble: 'non', mSeek: 'reel', mResp: '3', mMax: '1', mType: 'auto', mRate: '10' };
 // la variante que décrivent ces réglages (le nombre de buts pour gagner n'en fait pas partie), ou rien
 // là où les pouvoirs sont déjà le jeu (ou n'y ont pas leur place), on ne les propose pas
-const variantList = mode => Object.entries(VARIANTS).filter(([k]) => k !== 'pouvoirs' || mode !== 'pouvoirs' && mode !== 'aiguillon').map(([k, v]) => [k, v[0]]);
+const variantList = mode => Object.entries(VARIANTS).filter(([k]) => k !== 'pouvoirs' || mode !== 'pouvoirs' && mode !== 'aiguillon' && mode !== 'essai').map(([k, v]) => [k, v[0]]);
 const variantOf = o => Object.keys(VARIANTS).find(k => Object.keys(RULES).every(r => r === 'goals' || o[r] === (VARIANTS[k][2][r] ?? RULES[r]))) || '';
-const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
+const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
 const SAVED = store.get('set', {}); if (!(SAVED.v >= 2)) delete SAVED.time; if (!(SAVED.v >= 3)) delete SAVED.sens; if (!(SAVED.v >= 4)) delete SAVED.rollKeys; if (!(SAVED.v >= 5) && SAVED.finish === 'vernis') delete SAVED.finish; // d'anciens réglages ne masquent pas les nouvelles valeurs conseillées
 const SET = window.SET = { ...DEF, ...SAVED, v: 5 };
-for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS })) if (!(SET[k] in o)) SET[k] = DEF[k];
+for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS })) if (!(SET[k] in o)) SET[k] = DEF[k];
 // « au hasard » : un autre stade à chaque nouveau match
 let stadeHasard = pick(Object.keys(STADES));
 function stadeFor(next) { if (SET.stade !== 'hasard') return SET.stade; if (next) stadeHasard = pick(Object.keys(STADES).filter(k => k !== stadeHasard)); return stadeHasard; }
@@ -78,6 +85,7 @@ function rules(std, o = SET) {
   Object.assign(TUNE, BASE); TUNE.dz = SET.dzDodge; if (std) return;
   TUNE.g *= +o.mGrav; TUNE.ballR *= +o.mSize; TUNE.mass *= +o.mWeight; TUNE.bounce = +o.mBounce; TUNE.boostGround *= +o.mPower; TUNE.boostAir *= +o.mPower;
   TUNE.boost = o.mBoost; TUNE.demo = o.mDemo; TUNE.speed = +o.mSpeed; TUNE.ghost = o.mGhost === 'oui'; TUNE.powers = o.mRumble === 'oui'; TUNE.seekSoft = o.mSeek === 'douce';
+  TUNE.resp = +o.mResp; TUNE.ballMax *= +o.mMax; TUNE.type = o.mType; TUNE.every = +o.mRate;
 }
 const PROF = store.get('prof', { elo: 300, m: 0, w: 0, but: 0, tir: 0, passe: 0, arret: 0, demo: 0, best: 0, rings: 0, slalom: 0 });
 initXp(); lockedOut(SET);
@@ -166,9 +174,10 @@ function resize() {
 let skyNow = '', skyTurn = 0;
 function setSky(next, force) { const id = STADES[W.stade].sky || force || (SET.mood === 'auto' ? ['couchant', 'nuit', 'jour'][next ? skyTurn++ % 3 : Math.max(0, skyTurn - 1) % 3] : SET.mood); if (id === skyNow) return; skyNow = id; W.setMood(id); halo.k.value = W.mood.flood; LIGHT.night = W.mood.flood > 1.2; }
 // le décor suit le jeu et le stade choisis : on le reconstruit quand l'un des deux change
-function useArena(mode, stade) {
-  if (AR.mode === mode && W.stade === stade) return;
-  setArena(mode); W.dispose(); W = buildWorld(scene, renderer, stade); halo = lampHalos(W.root, W); skyNow = ''; HC.scr = ''; applyQ(PERF.lvl);
+function useArena(mode, stade, forme = 'standard') {
+  const shape = FORM_MODES.includes(mode) && FORMES[forme] ? forme : 'standard';
+  if (AR.mode === mode && AR.forme === shape && W.stade === stade) return;
+  setArena(mode, shape); W.dispose(); W = buildWorld(scene, renderer, stade); halo = lampHalos(W.root, W); skyNow = ''; HC.scr = ''; applyQ(PERF.lvl);
 }
 $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); $('fail').hidden = false; });
 $('c').addEventListener('webglcontextrestored', () => setTimeout(() => { skyNow = ''; setSky(); applyQ(PERF.lvl); $('fail').hidden = true; }));
@@ -235,17 +244,19 @@ function setup(o) {
   // à deux sur le même écran : seulement pour un match amical, pas en ligne ni en coupe ou en classé
   G.duo = !o.demo && !o.drill && !net && !o.cup && !o.ranked && o.duo && o.duo !== 'non' ? o.duo : null; if (!G.duo) duoStop();
   // en ligne, c'est l'hôte qui choisit le stade ; en classé, il est tiré au sort
-  useArena(mode, net ? net.cfg.stade : o.ranked ? pick(Object.keys(STADES)) : stadeFor(!o.demo && !o.keep));
+  useArena(mode, net ? net.cfg.stade : o.ranked ? pick(Object.keys(STADES)) : stadeFor(!o.demo && !o.keep), o.drill || o.ranked || cup ? 'standard' : opt.forme);
   DUST.setRGB(...(W.grass ? STADES[W.stade].dust : [0.2, 0.25, 0.1])); surfaceLook(); padLabels(o.drill === 'tuto' ? DEFBIND : SET.bind); modeReset([]); MX.ev.length = 0; document.body.classList.toggle('ffa', AR.pit && !o.demo); $('ffa').hidden = !AR.pit || !!o.demo;
   rules(o.drill || o.demo, opt);
-  document.body.classList.toggle('pouvoirs', (powered() || mode === 'aiguillon') && !o.demo);
+  document.body.classList.toggle('pouvoirs', (powered() || carrying()) && !o.demo);
   if (AR.pit) { TUNE.boost = 'recharge'; TUNE.demo = 'non'; EJ.target = +(opt.rounds || SET.rounds) || 3; }
   if (mode === 'alveoles' && TUNE.boost === 'normal') TUNE.boost = 'infini'; // pas de fleurs sur le sol d'alvéoles
   // dimensions du genre : palet de 114 uu de rayon sur 62 de haut, plus lourd ; ballon plus gros au basket et sur les alvéoles
-  if (mode === 'hockey') { const k = TUNE.ballR / BASE.ballR; TUNE.mass *= 5 / 3; ball.shape(3.57 * k, 0.98 * k); } else ball.shape(TUNE.ballR * (mode === 'basket' ? 1.039 : mode === 'alveoles' ? 1.081 : 1));
+  // l'option « type de ballon » : un palet ou un ballon de basket dans les jeux à ballon ordinaire
+  const kind = TUNE.type !== 'auto' && TYPED.includes(mode) ? TUNE.type === 'palet' ? 'hockey' : 'basket' : mode;
+  if (kind === 'hockey') { const k = TUNE.ballR / BASE.ballR; TUNE.mass *= 5 / 3; ball.shape(3.57 * k, 0.98 * k); } else ball.shape(TUNE.ballR * (kind === 'basket' ? 1.039 : mode === 'alveoles' ? 1.081 : 1));
   // basket : le ballon se soulève plus facilement, et le percuter en montant l'envoie vers le panier (tir en saut)
   if (mode === 'basket') { TUNE.lift = 0.55; TUNE.pop = 1; TUNE.popV = 10; }
-  ball.q.identity(); ballLook(mode);
+  ball.q.identity(); ballLook(kind);
   Object.assign(G, { score: [0, 0], demo: !!o.demo, drill: o.drill || null, net: !!net, over: false, touches: [], rec: [], paused: false, clock: +opt.time * 60, timed: +opt.time > 0, cap: o.drill || o.demo ? 0 : +opt.goals, ranked: null, bots: o.bots || (net ? net.cfg.level : SET.level), last: o, n: 0, ok: 0, clean: 0, freeze: false, save: null, win: [], shake: 0, goalInfo: null, scorer: null, spec: null, rivalCam: false });
   if (AR.pit) Object.assign(G, { clock: 0, timed: false, cap: 0 });
   if (o.demo) { me = null; G.phase = 'menu'; ball.p.set(-5.2, ball.hh, -9.5); ball.v.set(0, 0, 0); ballM.visible = !AR.pit; for (const p of PADS) p.t = 0; hero(); W.drawAds(); W.drawScreen({}); setSky(); camSnap = true; return; }
@@ -259,12 +270,13 @@ function setup(o) {
   if (o.drill) drillNext(); else {
     G.intro = net ? INTRO : calm || o.keep ? 0 : INTRO; G.held = true;
     if (isGuest()) kickoffShow(); else kickoff();
-    if (G.intro && !net?.late) presentation(AR.pit ? `Chacun pour soi : ${EJ.target} manche${EJ.target > 1 ? 's' : ''} pour gagner` : G.cup ? `${CUP_ROUNDS[G.cup.round]} contre les ${cupName(G.cup.opp)}, stade ${STADES[W.stade].name}` : `${TEAMS[0].name} contre ${TEAMS[1].name}, stade ${STADES[W.stade].name}`);
+    if (G.intro && !net?.late) presentation(AR.pit ? `Chacun pour soi : ${EJ.target} manche${EJ.target > 1 ? 's' : ''} pour gagner` : G.cup ? `${CUP_ROUNDS[G.cup.round]} contre les ${cupName(G.cup.opp)}, stade ${STADES[W.stade].name}` : `${TEAMS[0].name} contre ${TEAMS[1].name}, stade ${STADES[W.stade].name}${AR.forme === 'standard' ? '' : `, terrain ${FORMES[AR.forme].name.toLowerCase()}`}`);
   }
   const later = o.drill ? 0 : (G.intro || 0) * 1000; // les astuces attendent la fin de la présentation
   if (device === 'touch' && !o.drill && !G.duo && !store.get('hint', {}).pad) { store.set('hint', { ...store.get('hint', {}), pad: 1 }); setTimeout(() => toast('L1 et R1 en haut : tonneaux. La croix : messages', 4500), later + 1500); }
   if (AR.pit) setTimeout(() => toast(device === 'touch' ? 'Bouton Charge : fonce et projette les autres' : device === 'gp' ? 'L3 : charge pour projeter les autres' : 'F : charge pour projeter les autres', 4500), later + 1800);
   if (mode === 'aiguillon' && !o.drill) setTimeout(() => toast('Après la première touche, le ballon se plante sur ta voiture', 3500), later + 1800);
+  if (mode === 'essai' && !o.drill) setTimeout(() => toast('Porte le ballon dans l’en-but aux couleurs adverses', 3500), later + 1800);
   hud(true); renderer.compile(scene, cam);
 }
 // engagements : deux en diagonale, deux en retrait, un au fond (côté -z ; l'autre équipe en symétrie centrale)
@@ -411,7 +423,7 @@ function afterTouch() {
   if (s.z * own > 80 && path.some(p => p.z * own < 0)) { s.c.lastClear = G.t; bonus(s.c, 20, 'Dégagement'); }
   else if (s.z * -own > AR.L - 90 && Math.abs(s.x) > 55 && path.some(p => Math.abs(p.x) < 30 && p.z * -own > AR.L - 60)) { s.c.lastClear = G.t; bonus(s.c, 10, 'Centre'); }
 }
-const goalWord = () => AR.hoop ? 'Panier' : 'But';
+const goalWord = () => AR.hoop ? 'Panier' : AR.zone ? 'Essai' : 'But';
 
 // ---------- éjection : pas de ballon ; l'hôte décide des chutes et des manches ----------
 function ejectTick(dt) {
@@ -453,7 +465,7 @@ function stingHud() {
   const on = !!me && !G.drill && G.phase !== 'end', mine = on && G.cars[MX.carrier] === me, left = mine ? Math.max(1, Math.ceil(MX.carry)) : 0, key = on ? 's' + left : 'off';
   if (HC.pw === key) return; HC.pw = key;
   const box = $('power'), btn = document.querySelector('#pad .pw'); box.hidden = !on; if (!on) return;
-  box.classList.toggle('ready', mine); box.style.setProperty('--c', '#ffc53d'); box.querySelector('i').innerHTML = mine ? left : icon('dard'); box.querySelector('b').textContent = mine ? 'Lancer le ballon' : 'Aiguillon';
+  box.classList.toggle('ready', mine); box.style.setProperty('--c', '#ffc53d'); box.querySelector('i').innerHTML = mine ? left : icon('dard'); box.querySelector('b').textContent = mine ? 'Lancer le ballon' : MODES[AR.mode];
   if (btn.classList.contains('pwonly')) { btn.querySelector('svg').innerHTML = ICONS.dard; btn.querySelector('small').textContent = mine ? `lancer ${left}` : 'lancer'; btn.classList.toggle('wait', !mine); }
 }
 // le bouton du pouvoir devient la charge, avec son temps de recharge
@@ -549,7 +561,7 @@ function explode(p, team, side, kind) {
   boom.fire(p, GLOWL[team], 1.7, side); fx.fireball(p, 2); fx.burst(p, 150, 55, GLOW[team], 1.2, 0.95, 0.08, 14); fx.burst(p, 100, 32, AMBER, 1, 0.85, 0.08, 18); fx.smoke(p, 30, 16, SMOKE, 1.8, 6, 0.45);
 }
 function demolish(v, by) {
-  v.dead = 3; award(by, 'demo', 20); netEv(['demo', G.cars.indexOf(v), G.cars.indexOf(by), NET.tick]); showDemo(v, by);
+  v.dead = TUNE.resp; award(by, 'demo', 20); netEv(['demo', G.cars.indexOf(v), G.cars.indexOf(by), NET.tick]); showDemo(v, by);
 }
 function showDemo(v, by) {
   VOIX.demo(v, by); wreck.wreck(v, v.look?.paint ?? v.solo?.c ?? paintOf(v.look, v.team)); v.mesh.visible = false; boom.fire(v.p, GLOWL[v.team], 0.55); fx.fireball(v.p, 1.1); fx.burst(v.p, 60, 18, AMBER, 0.8, 0.5, 0.05); fx.smoke(v.p, 16, 6, SMOKE, 1.4, 2.6, 0.6); SND.puff(0.9, 1800, 0.7, 80, panOf(v.p)); SND.tone(110, 0.5, 'sine', 0.6, 30, 0, panOf(v.p));
@@ -569,7 +581,8 @@ function humanInput(c) {
 const wrecked = [];
 // tonneau : un tour complet sur l'axe, hors pirouette
 function rollTrick(c, dt) { if (c.grounded) c.rollA = c.rolls = 0; else { if (c.spun >= 2 * Math.PI) c.rollA += c.w.dot(c.f) * dt; if (Math.abs(c.rollA) >= 2 * Math.PI) { c.rollA -= Math.sign(c.rollA) * 2 * Math.PI; medal(c, ++c.rolls > 1 ? `Tonneau ×${c.rolls}` : 'Tonneau', 0); } } }
-function boostRule(c, dt) { if (TUNE.boost === 'infini') c.boost = 100; else if (TUNE.boost === 'aucun') c.boost = 0; else if (TUNE.boost === 'recharge' && !c.boosting && (!AR.pit || c.grounded)) c.boost = Math.min(100, c.boost + (AR.pit ? 14 : 10) * dt); } // en éjection, la jauge ne remonte qu'au sol
+const RECHARGE = { lent: 5, recharge: 10, rapide: 20 };
+function boostRule(c, dt) { if (TUNE.boost === 'infini') c.boost = 100; else if (TUNE.boost === 'aucun') c.boost = 0; else if (RECHARGE[TUNE.boost] && !c.boosting && (!AR.pit || c.grounded)) c.boost = Math.min(100, c.boost + (AR.pit ? 14 : RECHARGE[TUNE.boost]) * dt); } // en éjection, la jauge ne remonte qu'au sol
 function carEvents(c) {
   for (const e of c.ev) {
     if (c.human && G.tuto) G.tuto.ev[e] = true;
@@ -604,7 +617,7 @@ function modeFx(e) {
   else if (type === 'use') { if (!c) return; powerSound(POWERS[b].id, hear(c.p)); if (mine) rumble(60, 0.7, c); if (!mine || DUO.on) toast(`${c.name} : ${POWERS[b].name}`, 1400); }
   else if (type === 'nope') { if (mine) { SND.tone(220, 0.12, 'square', 0.12, 170); tell(c, 'Hors de portée pour le moment', 1100); } }
   else if (type === 'swarm') { if (c) SND.tone(180, 0.6, 'sawtooth', 0.1 * hear(c.p), 150); if (mine) { tell(c, 'Les abeilles sont sur toi !', 1600); quake(c, 0.3); } }
-  else if (type === 'stick') { SND.tone(140, 0.2, 'sine', 0.3 * near, 90); if (AR.mode === 'aiguillon' && c) { if (mine) tell(c, 'Tu portes le ballon !', 1100); if (!mine || DUO.on) toast(`${c.name} a le ballon`, 1100); } }
+  else if (type === 'stick') { SND.tone(140, 0.2, 'sine', 0.3 * near, 90); if (carrying() && c) { if (mine) tell(c, 'Tu portes le ballon !', 1100); if (!mine || DUO.on) toast(`${c.name} a le ballon`, 1100); } }
   else if (type === 'arm') { toast('Les aiguillons sortent !', 1100); SND.tone(520, 0.14, 'triangle', 0.16, 780); }
   else if (type === 'shot') { SND.puff(0.3, 1800, 0.4 * near, 300); SND.tone(420, 0.2, 'sawtooth', 0.12 * near, 160); if (mine) rumble(60, 0.6, c); }
   else if (type === 'steal') { SND.crunch(near); fx.burst(ball.p, 24, 12, AMBER, 0.5, 0.4, 0.07, 10); if (mine) { tell(c, 'Ballon arraché !', 1100); rumble(90, 0.9, c); } }
@@ -662,6 +675,7 @@ function tick(dt) {
   for (let j = 0; j < G.cars.length; j++) { const k = odd ? G.cars.length - 1 - j : j; if (!modeHits(k)) continue; const c = G.cars[k], s = hitBall(c, ball); if (s > 0) { onTouch(c, s); modeTouch(G.cars, c, ball, s); } }
   if (G.drill === 'cibles') targetStep();
   if (scoredSide(ball)) return goal(ball.p.z);
+  if (AR.zone) { const s = essaiSide(G.cars, ball); if (s) return goal(s * AR.L); }
   if (G.tuto) return tutoTick(dt);
   if (G.drill) {
     if (!G.freeze) G.t0 += dt;
@@ -847,7 +861,7 @@ function hud(force) {
 }
 function powerHud() {
   if (AR.pit) return chargeHud();
-  if (AR.mode === 'aiguillon') return stingHud();
+  if (carrying()) return stingHud();
   const on = powered() && !!me && !G.drill && G.phase !== 'end';
   const held_ = on && POWERS[me.pw], run = on && me.fxt > 0 ? POWERS[me.fx] : null, left = on ? Math.max(0, Math.ceil(held_ ? 0 : run ? me.fxt : me.pwt)) : 0;
   const key = on ? `${me.pw}.${me.fx}.${!!run}.${left}` : 'off';
@@ -904,12 +918,12 @@ const keys = L => '<dl>' + L.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}${c ?
 const PLURAL = { facile: 'faciles', normal: 'normaux', expert: 'experts', champion: 'champions' };
 // les stades se choisissent sur image ; « au hasard » en tire un autre à chaque match
 const stadePics = (key, val) => `<fieldset class="pics stade"><legend>Stade · ${Object.keys(STADES).length}</legend><div class="seg grid">${Object.entries(STADE_CHOICES).map(([v, n]) => `<label><input type="radio" name="${key}" id="${key}-${v}" value="${v}" ${val === v ? 'checked' : ''}><span>${STADES[v] ? `<img alt="" loading="lazy" width="192" height="108" src="stades/${v}.jpg">` : '<b>?</b>'}${n}</span></label>`).join('')}</div></fieldset>`;
-const playSub = () => { const n = LEVELS[SET.level].name.toLowerCase(), t = SET.time === '0' ? 'sans limite de temps' : `${SET.time} minutes`; $('playSub').textContent = SET.mode === 'ejection' ? `Éjection : ${2 * SET.size} joueurs, bots ${PLURAL[n] || n}, ${SET.rounds} manche${SET.rounds > 1 ? 's' : ''} pour gagner` : `${SET.mode === 'foot' ? '' : MODES[SET.mode] + ' : '}${SET.size} contre ${SET.size}, bots ${PLURAL[n] || n}, ${t}${variantOf(SET) === 'classique' ? SET.goals !== '0' ? ', règles spéciales' : '' : variantOf(SET) ? ', ' + VARIANTS[variantOf(SET)][0].toLowerCase() : ', règles spéciales'}` + (SET.duo === 'non' ? '' : ', à deux'); };
+const playSub = () => { const n = LEVELS[SET.level].name.toLowerCase(), t = SET.time === '0' ? 'sans limite de temps' : `${SET.time} minutes`; $('playSub').textContent = SET.mode === 'ejection' ? `Éjection : ${2 * SET.size} joueurs, bots ${PLURAL[n] || n}, ${SET.rounds} manche${SET.rounds > 1 ? 's' : ''} pour gagner` : `${SET.mode === 'foot' ? '' : MODES[SET.mode] + ' : '}${SET.size} contre ${SET.size}, bots ${PLURAL[n] || n}, ${t}${variantOf(SET) === 'classique' ? SET.goals !== '0' ? ', règles spéciales' : '' : variantOf(SET) ? ', ' + VARIANTS[variantOf(SET)][0].toLowerCase() : ', règles spéciales'}` + (FORM_MODES.includes(SET.mode) && SET.forme !== 'standard' ? `, terrain ${FORMES[SET.forme].name.toLowerCase()}` : '') + (SET.duo === 'non' ? '' : ', à deux'); };
 const drawSetup = () => {
   const open = $('mut')?.open ? ' open' : '';
   const solo = SET.mode === 'ejection';
-  $('setup').innerHTML = '<div class="mcol">' + seg('mode', 'Jeu', MODES, 0, SET.mode, 'grid') + `<p class="note" id="modeNote">${MODE_NOTES[SET.mode]}</p>` + (solo ? '' : seg('variant', 'Variante', variantList(SET.mode), 0, variantOf(SET), 'grid') + `<p class="note">${VARIANTS[variantOf(SET)]?.[1] || 'Réglages sur mesure, dans les options spéciales.'}</p>`) + '</div><div class="mcol">' + seg('size', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }) + seg('level', 'Niveau des bots', names(LEVELS)) + seg('duo', 'Écran partagé', DUO_CHOICES) + (SET.duo === 'non' ? '' : seg('split', 'Découpage', DUO_SPLITS) + seg('car2', 'Voiture du joueur 2', names(CHASSIS), 0, SET.car2, 'grid') + '<p class="note">Joueur 1 : manette ou clavier. Joueur 2 : une manette, qui rejoint en appuyant sur un bouton. Ces parties ne comptent pas au palmarès.</p>') + (solo ? seg('rounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']]) : seg('time', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['0', 'Sans fin']])) + stadePics('stade', SET.stade) + `<p class="note">${STADES[SET.stade]?.note || 'Un stade différent à chaque match.'}</p>` + (STADES[SET.stade]?.sky ? '' : seg('mood', 'Ciel', SKIES)) +
-    `<details id="mut"${open}><summary>Options spéciales</summary>${Object.entries(MUT).filter(([k]) => k !== 'mSeek' || SET.mode === 'chercheur').map(([k, [label, opts]]) => seg(k, label, opts)).join('')}<button data-reset="rules">Règles standard</button></details></div>`;
+  $('setup').innerHTML = '<div class="mcol">' + seg('mode', 'Jeu', MODES, 0, SET.mode, 'grid') + `<p class="note" id="modeNote">${MODE_NOTES[SET.mode]}</p>` + (solo ? '' : seg('variant', 'Variante', variantList(SET.mode), 0, variantOf(SET), 'grid') + `<p class="note">${VARIANTS[variantOf(SET)]?.[1] || 'Réglages sur mesure, dans les options spéciales.'}</p>`) + '</div><div class="mcol">' + seg('size', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }) + seg('level', 'Niveau des bots', names(LEVELS)) + seg('duo', 'Écran partagé', DUO_CHOICES) + (SET.duo === 'non' ? '' : seg('split', 'Découpage', DUO_SPLITS) + seg('car2', 'Voiture du joueur 2', names(CHASSIS), 0, SET.car2, 'grid') + '<p class="note">Joueur 1 : manette ou clavier. Joueur 2 : une manette, qui rejoint en appuyant sur un bouton. Ces parties ne comptent pas au palmarès.</p>') + (solo ? seg('rounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']]) : seg('time', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['0', 'Sans fin']])) + stadePics('stade', SET.stade) + `<p class="note">${STADES[SET.stade]?.note || 'Un stade différent à chaque match.'}</p>` + (FORM_MODES.includes(SET.mode) ? seg('forme', 'Terrain', names(FORMES), 0, SET.forme, 'grid') + (FORMES[SET.forme].note ? `<p class="note">${FORMES[SET.forme].note}</p>` : '') : '') + (STADES[SET.stade]?.sky ? '' : seg('mood', 'Ciel', SKIES)) +
+    `<details id="mut"${open}><summary>Options spéciales</summary>${Object.entries(MUT).filter(([k]) => (k !== 'mSeek' || SET.mode === 'chercheur') && (k !== 'mType' || TYPED.includes(SET.mode)) && (k !== 'mRate' || SET.mode === 'pouvoirs' || SET.mRumble === 'oui')).map(([k, [label, opts]]) => seg(k, label, opts, 0, SET[k], opts.length > 4 ? 'grid' : '')).join('')}<button data-reset="rules">Règles standard</button></details></div>`;
 };
 drawSetup();
 // le garage est rangé en onglets : sur un téléphone, tout reste à portée sans défiler sans fin
@@ -1073,7 +1087,7 @@ document.addEventListener('input', e => {
   if (!(k in SET)) return;
   SET[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value; store.set('set', SET); if (t.type === 'range') $('o-' + k).textContent = fmt(t.value);
   if (k === 'btnSize' || k === 'btnOpa' || k === 'rollKeys') padStyle(); if (k === 'hudScale') hudSize(); if (k === 'vol') SND.volume(); if (k === 'chatOn' && !SET.chatOn) $('chat').textContent = ''; if (k === 'dzDodge') TUNE.dz = SET.dzDodge;
-  if (k in RULES) { drawSetup(); $(`${k}-${t.value}`)?.focus(); } if (CAMKEYS.includes(k)) markPreset(); if (k === 'duo' || k === 'split' || k === 'car2') { drawSetup(); playSub(); $(`${k}-${t.value}`)?.focus(); } if (k === 'quality') pickQ(); if (k === 'sound') SND.on = SET.sound; if (k === 'mood') setSky(); if (k === 'stade') { setup({ demo: true }); drawSetup(); $('stade-' + SET.stade)?.focus(); } if (k === 'mode') { setup({ demo: true }); playSub(); drawSetup(); $('mode-' + SET.mode)?.focus(); } if (PRESET_KEYS.includes(k)) { if (k === 'paintA' || k === 'paintB') HERO.team = +(k === 'paintB'); note(); hero(); garageSync(k, t); } if (k === 'boom') previewBoom();
+  if (k in RULES) { drawSetup(); $(`${k}-${t.value}`)?.focus(); } if (CAMKEYS.includes(k)) markPreset(); if (k === 'duo' || k === 'split' || k === 'car2') { drawSetup(); playSub(); $(`${k}-${t.value}`)?.focus(); } if (k === 'quality') pickQ(); if (k === 'sound') SND.on = SET.sound; if (k === 'mood') setSky(); if (k === 'stade' || k === 'forme') { setup({ demo: true }); playSub(); drawSetup(); $(`${k}-${SET[k]}`)?.focus(); } if (k === 'mode') { setup({ demo: true }); playSub(); drawSetup(); $('mode-' + SET.mode)?.focus(); } if (PRESET_KEYS.includes(k)) { if (k === 'paintA' || k === 'paintB') HERO.team = +(k === 'paintB'); note(); hero(); garageSync(k, t); } if (k === 'boom') previewBoom();
 });
 function drawStats() {
   const d = classement(), pc = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) + ' %' : '0 %';
@@ -1211,8 +1225,8 @@ function update(dt) {
     const thunder = W.storm?.step(clockT, calm); if (thunder) SND.thunder(thunder.near);
   }
   const near = G.phase === 'menu' ? 0.08 : G.phase === 'end' ? 0.7 : Math.abs(ball.p.z) > AR.L - 55 ? 0.45 : 0.12; G.hype += (near - G.hype) * (1 - Math.exp(-(G.hype > near ? 0.7 : 2) * dt)); W.crowdU.hype.value = calm ? 0 : G.hype; W.crowdU.t.value = clockT; W.crowdU.flash.value = calm ? 0 : G.phase === 'end' ? 0.35 : G.lamp || 0;
-  const bp = ballM.position; ringM.visible = ballB.visible = ballM.visible && Math.abs(bp.z) < AR.L + AR.GD && !(AR.tiles && (bp.y < 0 || TILES.openAt(bp.x, bp.z))); ringM.position.set(bp.x, 0.05, bp.z); ballB.position.set(bp.x, 0.03, bp.z); ballB.scale.setScalar(ball.r * (1.7 + bp.y * 0.025)); ballB.material.opacity = clamp(1.15 - bp.y / 45, 0.2, 1); ringM.material.opacity = clamp(bp.y / 12 - 0.35, 0, 0.75); W.glassU.ball.value.copy(bp);
-  for (const c of G.cars) { const m = c.mesh, y = m.position.y; c.blob.visible = m.visible && y < 14 && (!AR.pit || y > -0.5 && PLATE.solidAt(m.position.x, m.position.z)); eV.set(0, 0, 1).applyQuaternion(m.quaternion); c.blob.position.set(m.position.x + eV.x * c.box.ox, 0.03, m.position.z + eV.z * c.box.ox); c.blob.scale.set(c.box.w + 1.1, c.box.l + 1.2, 1); c.blob.rotation.z = Math.atan2(eV.x, eV.z); c.blob.material.opacity = clamp(1 - y / 11, 0, 0.85); }
+  const bp = ballM.position; ringM.visible = ballB.visible = ballM.visible && Math.abs(bp.z) < AR.L + AR.GD && !(AR.tiles && (bp.y < 0 || TILES.openAt(bp.x, bp.z))); const gy = floorY(bp.x, bp.z); ringM.position.set(bp.x, gy + 0.05, bp.z); ballB.position.set(bp.x, gy + 0.03, bp.z); ballB.scale.setScalar(ball.r * (1.7 + bp.y * 0.025)); ballB.material.opacity = clamp(1.15 - bp.y / 45, 0.2, 1); ringM.material.opacity = clamp(bp.y / 12 - 0.35, 0, 0.75); W.glassU.ball.value.copy(bp);
+  for (const c of G.cars) { const m = c.mesh, y = m.position.y; c.blob.visible = m.visible && y < 14 && (!AR.pit || y > -0.5 && PLATE.solidAt(m.position.x, m.position.z)); eV.set(0, 0, 1).applyQuaternion(m.quaternion); c.blob.position.set(m.position.x + eV.x * c.box.ox, floorY(m.position.x, m.position.z) + 0.03, m.position.z + eV.z * c.box.ox); c.blob.scale.set(c.box.w + 1.1, c.box.l + 1.2, 1); c.blob.rotation.z = Math.atan2(eV.x, eV.z); c.blob.material.opacity = clamp(1 - y / 11, 0, 0.85); }
   if (HERO.b) { HERO.b.visible = !!HERO.g; HERO.b.position.set(0, 0.03, 0); HERO.b.scale.set(3.8, 5.2, 1); }
   if (!duoSplit()) { camera(dt); placeTags(); followCam(); }
   document.body.classList.toggle('split', duoSplit()); $('duo').hidden = !duoSplit();

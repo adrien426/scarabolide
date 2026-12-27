@@ -230,7 +230,7 @@ vec3 mirrorAt(vec3 r,vec3 p){
 function buildWorld(scene, renderer, stade) {
   const root = new THREE.Group(), id = Object.hasOwn(STADES, stade) ? stade : 'ruche', T = STADES[id]; scene.add(root);
   const O = outline(), N = O.length, D = THREE.DoubleSide, F32 = (a, n) => new THREE.Float32BufferAttribute(a, n), S = o => new THREE.MeshStandardMaterial(o);
-  const w = { crowdU: { t: { value: 0 }, hype: { value: 0 }, flash: { value: 0 }, ola: { value: -99 } }, pads: [], halos: [], mats: [], mode: AR.mode, grass: !AR.hoop && AR.mode !== 'hockey' && !AR.tiles && !AR.pit, word: AR.hoop ? 'PANIER !' : 'BUT !' };
+  const w = { crowdU: { t: { value: 0 }, hype: { value: 0 }, flash: { value: 0 }, ola: { value: -99 } }, pads: [], halos: [], mats: [], mode: AR.mode, grass: !AR.hoop && AR.mode !== 'hockey' && !AR.tiles && !AR.pit, word: AR.hoop ? 'PANIER !' : AR.zone ? 'ESSAI !' : 'BUT !' };
   w.root = root; w.stade = id; w.tuftsOn = w.grass && T.tufts; w.anim = [];
   // éjection : le plateau flotte au-dessus de tout le stade, qu'on descend d'un étage ; ni parois ni pelouse
   const stage = AR.pit ? new THREE.Group() : root; if (AR.pit) { stage.position.y = -32; root.add(stage); }
@@ -347,7 +347,17 @@ function buildWorld(scene, renderer, stade) {
   const hexa = (r, x = 0, z = 0, a0 = 0) => Array.from({ length: 6 }, (_, k) => [x + Math.cos(a0 + k * Math.PI / 3) * r, z + Math.sin(a0 + k * Math.PI / 3) * r]);
   // aplat de couleur sur le sol (zones devant les buts et sous les paniers)
   const zone = (pts, hex, opacity) => { const m = new THREE.Mesh(flat(new THREE.Shape(pts.map(p => new THREE.Vector2(...p)))), S({ color: lin(hex), roughness: 0.4, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); m.position.y = 0.008; m.receiveShadow = true; root.add(m); };
-  if (w.grass) {
+  for (const m of AR.domes || []) { const r = Math.sqrt(m.R ** 2 - (m.R - m.h) ** 2) + 0.6; ribbon(Array.from({ length: 32 }, (_, k) => [m.x + Math.cos(k * Math.PI / 16) * r, m.z + Math.sin(k * Math.PI / 16) * r]), 0.6, true); }
+  if (w.grass && AR.zone) {
+    // l'Essai : une ligne blanche devant chaque mur, et l'en-but peint aux couleurs du camp qui le défend
+    ribbon([[-AR.W + AR.R, 0], [-28, 0]], 0.7); ribbon([[28, 0], [AR.W - AR.R, 0]], 0.7); ribbon(hexa(28), 0.7, true); ribbon(hexa(2), 1.3, true);
+    for (const s of [1, -1]) {
+      const z0 = s * (AR.L - AR.zone), z1 = s * (AR.L - 0.4), x = AR.W - AR.R, col = TEAMS[s > 0 ? 1 : 0].c;
+      zone([[-x, z0], [x, z0], [x, z1], [-x, z1]], col, 0.45); ribbon([[-x, z0], [x, z0]], 1.8, false, 0xffffff); ribbon([[-x, s * (AR.L - AR.zone - 40)], [x, s * (AR.L - AR.zone - 40)]], 0.5);
+      const word = new THREE.Mesh(new THREE.PlaneGeometry(76, 19), new THREE.MeshBasicMaterial({ map: canvasTex(512, 128, g => { g.font = '800 118px "Barlow Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('ESSAI', 256, 68, 500); }), transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      word.rotation.set(-Math.PI / 2, 0, s > 0 ? Math.PI : 0); word.position.set(0, 0.02, s * (AR.L - AR.zone / 2)); root.add(word);
+    }
+  } else if (w.grass) {
     ribbon([[-AR.W + AR.R, 0], [-28, 0]], 0.7); ribbon([[28, 0], [AR.W - AR.R, 0]], 0.7); ribbon([[-28, 0], [28, 0]], 0.7); ribbon(hexa(28), 0.7, true); ribbon(hexa(2), 1.3, true);
     for (const s of [1, -1]) { const z = v => s * (AR.L - v); ribbon([[-46, z(1)], [-46, z(20)], [-26, z(40)], [26, z(40)], [46, z(20)], [46, z(1)]], 0.7); ribbon([[-AR.GW, z(0)], [AR.GW, z(0)]], 0.9); ribbon(hexa(1.2, 0, z(27)), 0.8, true); ribbon([[-26, z(40)], [-14, z(49)], [14, z(49)], [26, z(40)]], 0.6); }
   } else if (AR.tiles || AR.pit) {
@@ -436,7 +446,8 @@ function buildWorld(scene, renderer, stade) {
   const hexTex = canvasTex(192, 332, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 192, 332); g.strokeStyle = '#fff'; g.lineWidth = 5; const s = 192 / Math.sqrt(3); for (const [x, y] of [[0, 0], [192, 0], [96, 166], [0, 332], [192, 332]]) { hexPath(g, x, y, s, Math.PI / 6); g.stroke(); } }, true, true);
   const curbT = canvasTex(512, 886, g => { g.fillStyle = '#7d8592'; g.fillRect(0, 0, 512, 886); for (let k = 0; k < 9000; k++) { const v = 108 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v + 4},${v + 12},.5)`; g.fillRect(Math.random() * 512, Math.random() * 886, 3, 3); } const s = 128 / Math.sqrt(3); for (let j = 0; j < 9; j++) for (let i = -1; i < 5; i++) { const x = i * 128 + (j & 1 ? 64 : 0), y = 886 - j * s * 1.5; hexPath(g, x, y, s - 5, Math.PI / 6); g.lineWidth = 8; g.strokeStyle = '#3a404b'; g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#a9b1bd'; hexPath(g, x, y - 2, s - 10, Math.PI / 6); g.stroke(); } g.fillStyle = '#e9edf2'; g.fillRect(0, 886 - 14, 512, 14); }, true);
   // une seule face : vu de derrière (caméra passée derrière la paroi), le muret ne masque pas le terrain
-  const curb = new THREE.Mesh(sheet(0, CURB), S({ map: curbT, roughness: 0.7, metalness: 0.1, envMapIntensity: 0.6 })); curb.receiveShadow = true; walls.add(curb);
+  // dans la cuvette, le grand arrondi du bas reste en pelouse : on y roule comme sur le terrain
+  const curb = new THREE.Mesh(sheet(0, CURB), AR.R > 12 && floorM ? floorM : S({ map: curbT, roughness: 0.7, metalness: 0.1, envMapIntensity: 0.6 })); curb.receiveShadow = true; walls.add(curb);
   const gU = w.glassU = { hex: { value: hexTex }, ball: { value: new V3() }, hit: { value: new THREE.Vector4(0, 0, 0, 9) }, lum: { value: 1 }, cA: { value: lin(TEAMS[0].glow) }, cB: { value: lin(TEAMS[1].glow) }, wet: { value: T.wet || 0 }, rainT: tU.tm };
   const glassM = new THREE.ShaderMaterial({
     uniforms: gU, transparent: true, depthWrite: false, side: D,
@@ -459,6 +470,26 @@ function buildWorld(scene, renderer, stade) {
   const strip = (r, h, out, k0) => { for (let k = 0; k <= N; k++) { const o = O[k % N], a = place(o, rows[r]), n = arenaNormal(_a.set(a[0] + o.nx * 0.3, a[1] + 0.05, a[2] + o.nz * 0.3), _c), c = teamMix(o.z, k0 * (0.35 + 0.65 * smooth(0, 42, Math.abs(o.z)))).lerp(new THREE.Color(k0, k0, k0), 1 - smooth(6, 48, Math.abs(o.z))), b = led.p.length / 3; led.p.push(a[0] + n.x * out, a[1] + n.y * out, a[2] + n.z * out, a[0] + n.x * out - o.nx * h * 0.6, a[1] + n.y * out + h, a[2] + n.z * out - o.nz * h * 0.6); led.c.push(c.r, c.g, c.b, c.r, c.g, c.b); if (k < N && !inMouth(k)) led.i.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } };
   strip(CURB, 0.34, 0.05, 2.6);
   const ledG = new THREE.BufferGeometry(); ledG.setAttribute('position', F32(led.p, 3)); ledG.setAttribute('color', F32(led.c, 3)); ledG.setIndex(led.i); walls.add(new THREE.Mesh(ledG, new THREE.MeshBasicMaterial({ vertexColors: true })));
+
+  // ---------- Labo : colonnes et bosses ----------
+  if (AR.cols) {
+    const colT = hexTex.clone(); colT.repeat.set(7, AR.H / 11.08); colT.needsUpdate = true;
+    const colM = S({ color: lin(0x262019), roughness: 0.42, metalness: 0.55, emissive: lin(0xffb341), emissiveMap: colT, emissiveIntensity: 0.75 }), F = 4;
+    for (const c of AR.cols) {
+      // le même profil que la physique : arrondi au sol et au plafond, droit entre les deux
+      const arc = (y0, a0, a1) => Array.from({ length: 7 }, (_, k) => { const a = a0 + (a1 - a0) * k / 6; return new THREE.Vector2(c.r + F - F * Math.cos(a), y0 - F * Math.sin(a)); });
+      const prof = [...arc(F, Math.PI / 2, 0), ...arc(AR.H - F, 0, -Math.PI / 2)], g = new THREE.LatheGeometry(prof, 36), P = g.attributes.position, uv = g.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setY(k, P.getY(k) / AR.H);
+      const m = new THREE.Mesh(g, colM); m.position.set(c.x, 0, c.z); m.castShadow = m.receiveShadow = true; walls.add(m);
+      const glow = new THREE.MeshBasicMaterial({ color: lin(TEAMS[c.z > 0 ? 1 : 0].glow, 2.4) });
+      for (const y of [F + 0.6, AR.H * 0.55]) { const t = new THREE.Mesh(new THREE.TorusGeometry(c.r + 0.15, 0.24, 6, 40), glow); t.rotation.x = Math.PI / 2; t.position.set(c.x, y, c.z); walls.add(t); }
+    }
+  }
+  for (const d of AR.domes || []) {
+    const cap = Math.acos((d.R - d.h) / d.R), g = new THREE.SphereGeometry(d.R, 48, 10, 0, Math.PI * 2, 0, cap), P = g.attributes.position, uv = g.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, d.x + P.getX(k), -(d.z + P.getZ(k)));
+    const m = new THREE.Mesh(g, floorM || skirtM); m.position.set(d.x, d.h - d.R, d.z); m.receiveShadow = true; root.add(m);
+  }
 
   // ---------- buts ----------
   const cage = unpack(ASSETS.cage).clone(), net = unpack(ASSETS.filet).clone(), frameM = S({ color: lin(0xf2f2f2), roughness: 0.28, metalness: 0.1 }), cageK = new V3(1, 1, 1);

@@ -34,6 +34,12 @@ const VOIX = {
   de(c) { const n = this.name(c); return /^[aeiouyàâéèêëîïôûh]/i.test(n) ? 'd’' + n : 'de ' + n; },
   goal(sc, helper, kmh) {
     const you = sc && isYou(sc), n = this.name(sc), t = G.lastTouch;
+    if (AR.zone) {
+      if (!sc) return this.say('Essai pour l’autre camp !', 3);
+      let s = you ? this.any('tryyou', ['Essai ! Tu l’aplatis dans l’en-but !', 'Quelle percée ! L’essai est pour toi !']) : this.any('try', [`Essai ${this.de(sc)} !`, `${n} franchit la ligne ! Essai !`]);
+      if (helper && Math.random() < 0.6) s += isYou(helper) ? ' Sur ta passe !' : ` Belle passe ${this.de(helper)}.`;
+      return this.say(s, 3);
+    }
     if (!sc) return this.say(this.any('own', ['Aïe, contre son camp !', 'Quelle malchance, un but contre son camp.', 'Oh non, dans ses propres filets !']), 3);
     if (sc.st.but === 3) return this.say(you ? 'Trois buts ! Tu signes le tour du chapeau !' : `Trois buts ! Le tour du chapeau pour ${n} !`, 3);
     if (G.over === 'extra') return this.say(this.any('gold', ['But en or ! Le match est plié !', you ? 'Le but en or est pour toi ! Fantastique !' : `But en or ${this.de(sc)} ! Quel final !`]), 3);

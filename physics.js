@@ -13,7 +13,7 @@ const lut = (P, x) => { for (let i = 1; i < P.length; i++) if (x < P[i][0]) retu
 // demi-largeur, demi-longueur, plafond, pans coupés (|x| + |z| ≤ K), arrondis, buts, paniers.
 // Football et hockey partagent la même enceinte ; le basket a la sienne, plus petite, avec deux paniers
 // hexagonaux « en alvéole » adossés aux murs du fond (rayon, hauteur du cercle, centre à ±z).
-const STADE = { W: 128, L: 160, H: 64, K: 252, R: 8, RT: 8, GW: 27.9, GH: 20.1, GD: 27.5, hoop: null, tiles: false };
+const STADE = { W: 128, L: 160, H: 64, K: 252, R: 8, RT: 8, GW: 27.9, GH: 20.1, GD: 27.5, hoop: null, tiles: false, zone: 0 };
 const ARENAS = {
   foot: STADE,
   hockey: STADE,
@@ -21,12 +21,21 @@ const ARENAS = {
   chercheur: STADE,
   aiguillon: STADE,
   alveoles: { ...STADE, GW: 0, GH: 0, GD: 0, tiles: true }, // pas de cage : le but est dans le sol
+  essai: { ...STADE, GW: 0, GH: 0, GD: 0, zone: 30 }, // pas de cage : un en-but devant chaque mur du fond
   // l'éjection : ni parois ni buts, le sol n'existe que là où la plateforme tient encore (pit)
-  ejection: { W: 80, L: 80, H: 48, K: 130, R: 8, RT: 8, GW: 0, GH: 0, GD: 0, hoop: null, tiles: false, pit: true },
+  ejection: { W: 80, L: 80, H: 48, K: 130, R: 8, RT: 8, GW: 0, GH: 0, GD: 0, hoop: null, tiles: false, zone: 0, pit: true },
   // cotes du vrai jeu (2 966,7 × 3 581 × 1 820 unités) ; le panier : rayon 716 unités, au ras du mur du fond
-  basket: { W: 92.7, L: 111.9, H: 56.9, K: 175, R: 8, RT: 8, GW: 0, GH: 0, GD: 0, hoop: { r: 22.4, y: 11.4, z: 92, tube: 0.9 }, tiles: false }
+  basket: { W: 92.7, L: 111.9, H: 56.9, K: 175, R: 8, RT: 8, GW: 0, GH: 0, GD: 0, hoop: { r: 22.4, y: 11.4, z: 92, tube: 0.9 }, tiles: false, zone: 0 }
 };
-const AR = { mode: 'foot', pit: false, ...STADE };
+// le Labo : des formes d'essai, dans la même enceinte — colonnes rondes, bosses au sol, ou bords en grande cuvette
+const FORMES = {
+  standard: { name: 'Standard' },
+  colonnes: { name: 'Colonnes', note: 'Quatre colonnes du sol au plafond : on rebondit dessus, et on y grimpe.', cols: [[-52, -62], [52, -62], [-52, 62], [52, 62]].map(([x, z]) => ({ x, z, r: 7 })) },
+  bosses: { name: 'Bosses', note: 'Huit dômes de terre qui dévient le ballon et font sauter les voitures.', domes: [[-30, -84], [30, -84], [-30, 84], [30, 84], [-86, -40], [86, -40], [-86, 40], [86, 40]].map(([x, z]) => ({ x, z, R: 26, h: 5 })) },
+  cuvette: { name: 'Cuvette', note: 'De grands arrondis et des coins coupés : le terrain tourne comme un bol.', R: 18, RT: 18, K: 234 }
+};
+const FORM_MODES = ['foot', 'pouvoirs', 'chercheur', 'aiguillon', 'essai', 'hockey']; // les autres jeux ont leur propre terrain
+const AR = { mode: 'foot', pit: false, forme: 'standard', cols: null, domes: null, ...STADE };
 const HEX = [0, 1, 2, 3, 4, 5].map(k => [Math.cos(k * Math.PI / 3), Math.sin(k * Math.PI / 3)]);
 const TUNE = {
   g: U(650), max: U(2300), sonic: U(2200), keep: U(2100), brake: U(3500), coast: U(525),
@@ -35,7 +44,7 @@ const TUNE = {
   ghost: false, powers: false, // variantes : ballon fantôme, pouvoirs dans les autres jeux
   seekSoft: false, // ballon chercheur plus lent que dans le vrai jeu (option de match)
   ballR: U(92.75), ballMax: U(6000), drag: 0.03, bounce: 0.6,
-  mass: 30, lift: 0.35, pop: 0, popV: 0, boost: 'normal', demo: 'normal', speed: 1 // options de match
+  mass: 30, lift: 0.35, pop: 0, popV: 0, boost: 'normal', demo: 'normal', speed: 1, resp: 3, every: 10, type: 'auto' // options de match
 };
 const BASE = { ...TUNE }; // les variantes modifient TUNE puis reviennent à ces valeurs
 // accélération des roues, courbure de braquage, angles normal et de dérapage, force des touches, bousculades (unités d'origine)
@@ -64,8 +73,12 @@ function arenaDist(x, y, z) {
     if (db > 0) wall = dw > 0 ? Math.hypot(dw, db) : Math.min(db, AR.L + AR.GD - az);
     else if (dw < 0) wall = Math.max(dw, db);
   }
-  const low = corner(wall, y, filletR(ax, az));
-  return y > AR.H / 2 ? Math.min(low, corner(wall, AR.H - y, AR.RT)) : low;
+  let low = corner(wall, y, filletR(ax, az));
+  const high = y > AR.H / 2;
+  if (high) low = Math.min(low, corner(wall, AR.H - y, AR.RT));
+  if (AR.cols) for (const c of AR.cols) { const d = Math.hypot(x - c.x, z - c.z) - c.r; if (d < 24) low = Math.min(low, corner(d, high ? AR.H - y : y, 4)); else low = Math.min(low, d); }
+  if (AR.domes) for (const m of AR.domes) low = smin(low, Math.hypot(x - m.x, y - m.h + m.R, z - m.z) - m.R, 2);
+  return low;
 }
 function arenaNormal(p, out) {
   if (AR.pit) return out.set(0, p.y > AR.H / 2 ? -1 : 1, 0); // les bords d'un trou ne poussent pas de côté
@@ -450,8 +463,8 @@ function hitCars(a, b) {
     if (vn <= 0) continue;
     if (AR.pit) { ejectBump(a, b, d, va, vb, vn); continue; }
     const hitA = va >= vb && a.f.dot(d) < -0.6, hitB = vb > va && b.f.dot(d) > 0.6;
-    const kills = c => TUNE.demo === 'contact' || TUNE.demo === 'normal' && c.sonic;
-    if (a.team !== b.team) { if (hitA && kills(a)) return b; if (hitB && kills(b)) return a; }
+    const kills = c => TUNE.demo === 'contact' || (TUNE.demo === 'normal' || TUNE.demo === 'amis') && c.sonic;
+    if (a.team !== b.team || TUNE.demo === 'amis') { if (hitA && kills(a)) return b; if (hitB && kills(b)) return a; }
     a.v.addScaledVector(d, vn * 0.5); b.v.addScaledVector(d, -vn * 0.5);
     if ((hitA || hitB) && vn > 3) bump(hitA ? a : b, hitA ? b : a, hitA ? va : vb);
   }
@@ -485,10 +498,22 @@ function layPads() {
     for (const s of [-1, 1]) { add(0, 27 * s); add(0, 60 * s); add(29 * s, 0); for (const t of [-1, 1]) { add(25 * s, 47 * t); add(52 * s, 31 * t); add(44 * s, 76 * t); } }
     return;
   }
-  for (const s of [-1, 1]) { add(98, 124 * s, true); add(-98, 124 * s, true); add(110 * s, 0, true); }
+  // dans la cuvette, les fleurs des coins restent sur le plat
+  const cx = AR.R > 12 ? 90 : 98, cz = AR.R > 12 ? 114 : 124;
+  for (const s of [-1, 1]) { add(cx, cz * s, true); add(-cx, cz * s, true); add(110 * s, 0, true); }
   for (const s of [-1, 1]) { add(0, 34 * s); add(0, 84 * s); add(0, 132 * s); add(32 * s, 0); }
   for (const s of [-1, 1]) for (const t of [-1, 1]) { add(22 * s, 56 * t); add(64 * s, 38 * t); add(84 * s, 80 * t); add(44 * s, 114 * t); add(104 * s, 46 * t); }
 }
 layPads();
 // changer de terrain : les dimensions et les plots sont lus à chaque usage, le décor est reconstruit à part
-function setArena(mode) { const m = ARENAS[mode] ? mode : 'foot'; Object.assign(AR, { pit: false }, ARENAS[m], { mode: m }); layPads(); }
+function setArena(mode, forme) {
+  const m = ARENAS[mode] ? mode : 'foot', f = FORM_MODES.includes(m) && FORMES[forme] ? forme : 'standard', { name, note, ...shape } = FORMES[f];
+  Object.assign(AR, { pit: false, cols: null, domes: null }, ARENAS[m], shape, { mode: m, forme: f }); layPads();
+}
+// hauteur du sol sous un point : les bosses et la courbe de la cuvette relèvent ce qui s'y pose (ombres, anneau du ballon)
+const floorY = (x, z) => {
+  let h = 0;
+  if (AR.domes) for (const m of AR.domes) { const r2 = m.R * m.R - (x - m.x) ** 2 - (z - m.z) ** 2; if (r2 > 0) h = Math.max(h, Math.sqrt(r2) - (m.R - m.h)); }
+  if (AR.R > 12) { const d = Math.max(0, Math.min(AR.W - Math.abs(x), AR.L - Math.abs(z), (AR.K - Math.abs(x) - Math.abs(z)) * Math.SQRT1_2)); if (d < AR.R) h = Math.max(h, AR.R - Math.sqrt(AR.R * AR.R - (AR.R - d) ** 2)); }
+  return h;
+};

@@ -23,7 +23,7 @@ const known = (k, o, d) => typeof k === 'string' && Object.hasOwn(o, k) ? k : d;
 const cleanLook = l => ({ car: known(l?.car, CHASSIS, 'cetoine'), livery: known(l?.livery, LIVERY, 'course'), accent: known(l?.accent, ACCENTS, 'ivoire'), paintA: known(l?.paintA, PAINTS[0], 'grenat'), paintB: known(l?.paintB, PAINTS[1], 'citrine'), rim: known(l?.rim, RIMS, 'cinq'), rimPaint: known(l?.rimPaint, RIM_PAINTS, 'auto'), finish: known(l?.finish, FINISH, 'metal'), trail: known(l?.trail, TRAILS, 'flamme'), topper: known(l?.topper, TOPPERS, 'aucun'), boom: known(l?.boom, BOOMS, 'eclats'), glow: known(l?.glow, GLOWS, 'aucune'), title: /^[0-7]:[1-9]\d{0,2}$/.test(l?.title) ? l.title : '' });
 const cleanDz = v => clamp(+v || 0.5, 0.2, 0.9);
 function cleanCfg(c) {
-  const out = { mode: known(c?.mode, MODES, 'foot'), size: ['1', '2', '3', '4'].includes(c?.size) ? c.size : '2', bots: c?.bots === '0' ? '0' : '1', level: known(c?.level, LEVELS, 'normal'), time: ['2', '3', '5', '10', '0'].includes(c?.time) ? c.time : '5', rounds: ['1', '3', '5'].includes(c?.rounds) ? c.rounds : '3', mood: known(c?.mood, SKIES, 'jour'), stade: known(c?.stade, STADE_CHOICES, 'ruche') };
+  const out = { mode: known(c?.mode, MODES, 'foot'), size: ['1', '2', '3', '4'].includes(c?.size) ? c.size : '2', bots: c?.bots === '0' ? '0' : '1', level: known(c?.level, LEVELS, 'normal'), time: ['2', '3', '5', '10', '20', '0'].includes(c?.time) ? c.time : '5', rounds: ['1', '3', '5'].includes(c?.rounds) ? c.rounds : '3', mood: known(c?.mood, SKIES, 'jour'), stade: known(c?.stade, STADE_CHOICES, 'ruche'), forme: known(c?.forme, FORMES, 'standard') };
   for (const [k, [, opts]] of Object.entries(MUT)) out[k] = opts.some(o => o[0] === c?.[k]) ? c[k] : RULES[k];
   out.variant = known(c?.variant, VARIANTS, '');
   // match classé : le jeu concerné et le niveau moyen de chaque équipe
@@ -125,7 +125,7 @@ async function netHost() {
       try { peer = await openPeer(ROOM + code); } catch (e) { if (e.type !== 'unavailable-id' || n > 3) throw e; }
     }
     if (mine !== NET.attempt) return peer.destroy();
-    Object.assign(NET, { peer, code, role: 'host', id: 0, cfg: { mode: SET.mode, size: SET.size, bots: '1', level: SET.level, time: SET.time, rounds: SET.rounds, stade: SET.stade } });
+    Object.assign(NET, { peer, code, role: 'host', id: 0, cfg: { mode: SET.mode, size: SET.size, bots: '1', level: SET.level, time: SET.time, rounds: SET.rounds, stade: SET.stade, forme: SET.forme } });
     NET.players = [{ id: 0, name: netName(), team: 0, look: netLook(), dz: SET.dzDodge }];
     peer.on('connection', netWelcome);
     // la liaison avec le service de présentation se rétablit seule (téléphone mis en veille, réseau changé)
@@ -222,7 +222,7 @@ function netStart(ranked, botsLevel) {
     if (bots) for (let k = H.length; k < size; k++) { const i = roster.length; roster.push({ team: t, pid: null, name: names[i], dz: 0.5, ...LOOKS[i], car: types[(rot + i) % types.length] }); }
   }
   // les règles (options spéciales) sont celles de l'hôte ; en classé, toujours les règles standard
-  const cfg = cleanCfg({ ...NET.cfg, ...(ranked ? RULES : Object.fromEntries(Object.keys(RULES).map(k => [k, SET[k]]))), mood: ranked || SET.mood === 'auto' ? pick(['couchant', 'nuit', 'jour']) : SET.mood, stade: ranked || NET.cfg.stade === 'hasard' ? pick(Object.keys(STADES)) : NET.cfg.stade, ...ranked });
+  const cfg = cleanCfg({ ...NET.cfg, ...(ranked ? RULES : Object.fromEntries(Object.keys(RULES).map(k => [k, SET[k]]))), mood: ranked || SET.mood === 'auto' ? pick(['couchant', 'nuit', 'jour']) : SET.mood, stade: ranked || NET.cfg.stade === 'hasard' ? pick(Object.keys(STADES)) : NET.cfg.stade, forme: ranked ? 'standard' : NET.cfg.forme, ...ranked });
   Object.assign(NET, { match: cfg, playing: true, tick: 0, sent: 0, startTick: 0, dirty: false, seats: {} });
   for (const p of NET.players) if (p.conn) { p.ticks.fill(-1); p.newest = -1; p.last = NEUTRAL; p.heard = performance.now(); }
   netMsg(''); launch({ net: { roster, cfg, you: NET.id }, bots: botsLevel }); // l'engagement date le départ
@@ -349,7 +349,7 @@ function netFromHost(m) {
     const [, team, s, h, kmh, x, y, z, sa, sb, tick] = m;
     netStale(tick); NET.phase = 'goal'; ball.p.set(+x || 0, +y || 0, +z || 0); G.score[0] = sa | 0; G.score[1] = sb | 0; NET.replayed = false; showGoal(team === 1 ? 1 : 0, car(s), car(h), kmh | 0);
   }
-  else if (type === 'demo') { const v = car(a), by = car(b); if (v && by) { netStale(m[3]); v.dead = 3; showDemo(v, by); } }
+  else if (type === 'demo') { const v = car(a), by = car(b); if (v && by) { netStale(m[3]); v.dead = TUNE.resp; showDemo(v, by); } }
   else if (type === 'out') { const v = car(a); if (v) { netStale(m[3]); v.dead = 32; v.out = true; showOut(v, car(b)); } }
   else if (type === 'round') { if (Array.isArray(b)) { netStale(m[3]); NET.phase = 'goal'; EJ.pts = b.slice(0, 8).map(x => x | 0); showRound(a | 0); } }
   else if (type === 'feed') { const c = car(a); if (c) showFeed(c, b | 0, String(m[3])); }
@@ -545,8 +545,8 @@ function drawRoom() {
   const sig = host + JSON.stringify(R.cfg);
   if (sig !== roomDrawn) {
     roomDrawn = sig;
-    if (host) $('roomOpts').innerHTML = seg('netMode', 'Jeu', MODES, false, R.cfg.mode, 'grid') + seg('netSize', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }, false, R.cfg.size) + stadePics('netStade', R.cfg.stade) + seg('netBots', 'Places libres', [['1', 'Des bots'], ['0', 'Personne']], false, R.cfg.bots) + seg('netLevel', 'Niveau des bots', names(LEVELS), false, R.cfg.level) + (solo ? '' : seg('netVariant', 'Variante', variantList(R.cfg.mode), false, R.cfg.variant, 'grid')) + (solo ? seg('netRounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']], false, R.cfg.rounds) : seg('netTime', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['0', 'Sans fin']], false, R.cfg.time));
-    else $('roomOpts').replaceChildren(el('p', '', `${STADE_CHOICES[R.cfg.stade]} · ${MODES[R.cfg.mode]}${solo || R.cfg.variant === 'classique' ? '' : ` · ${VARIANTS[R.cfg.variant]?.[0] || 'règles spéciales'}`} · ${solo ? `${2 * size} joueurs` : `${size} contre ${size}`} · ${bots ? `places libres tenues par des bots (${level})` : 'sans bots'} · ${solo ? `${R.cfg.rounds} manche(s) pour gagner` : R.cfg.time === '0' ? 'sans limite de temps' : R.cfg.time + ' minutes'}`));
+    if (host) $('roomOpts').innerHTML = seg('netMode', 'Jeu', MODES, false, R.cfg.mode, 'grid') + seg('netSize', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }, false, R.cfg.size) + stadePics('netStade', R.cfg.stade) + (FORM_MODES.includes(R.cfg.mode) ? seg('netForme', 'Terrain', names(FORMES), false, R.cfg.forme, 'grid') : '') + seg('netBots', 'Places libres', [['1', 'Des bots'], ['0', 'Personne']], false, R.cfg.bots) + seg('netLevel', 'Niveau des bots', names(LEVELS), false, R.cfg.level) + (solo ? '' : seg('netVariant', 'Variante', variantList(R.cfg.mode), false, R.cfg.variant, 'grid')) + (solo ? seg('netRounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']], false, R.cfg.rounds) : seg('netTime', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['0', 'Sans fin']], false, R.cfg.time));
+    else $('roomOpts').replaceChildren(el('p', '', `${STADE_CHOICES[R.cfg.stade]} · ${MODES[R.cfg.mode]}${FORM_MODES.includes(R.cfg.mode) && R.cfg.forme !== 'standard' ? ` · terrain ${FORMES[R.cfg.forme].name.toLowerCase()}` : ''}${solo || R.cfg.variant === 'classique' ? '' : ` · ${VARIANTS[R.cfg.variant]?.[0] || 'règles spéciales'}`} · ${solo ? `${2 * size} joueurs` : `${size} contre ${size}`} · ${bots ? `places libres tenues par des bots (${level})` : 'sans bots'} · ${solo ? `${R.cfg.rounds} manche(s) pour gagner` : R.cfg.time === '0' ? 'sans limite de temps' : R.cfg.time + ' minutes'}`));
   }
   $('netStart').hidden = !host; $('netSwap').hidden = R.playing || solo;
   $('roomState').textContent = R.playing ? 'Match en cours : tu joueras dès qu’une place se libère.' : host ? 'Envoie le lien, puis reviens sur le jeu : le salon ne répond que quand le jeu est à l’écran.' : 'En attente du lancement par l’hôte…';

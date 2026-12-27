@@ -10,7 +10,9 @@ const PLAYLISTS = {
   basket: { name: 'Basket', note: '2 contre 2', mode: 'basket', size: 2 },
   hockey: { name: 'Hockey', note: '3 contre 3', mode: 'hockey', size: 3 },
   pouvoirs: { name: 'Pouvoirs', note: '3 contre 3', mode: 'pouvoirs', size: 3 },
-  alveoles: { name: 'Alvéoles', note: '3 contre 3', mode: 'alveoles', size: 3 }
+  alveoles: { name: 'Alvéoles', note: '3 contre 3', mode: 'alveoles', size: 3 },
+  chercheur: { name: 'Chercheur', note: '2 contre 2', mode: 'chercheur', size: 2 },
+  essai: { name: 'Essai', note: '3 contre 3', mode: 'essai', size: 3 }
 };
 const PLACEMENTS = 10, FILES = 4, WAIT = 25000, MORE = 8000; // matchs de placement, files par jeu, attentes en millisecondes
 const TIERS = ['#c98a52', '#c9d3de', '#ffc531', '#5fdccb', '#5aa9ff', '#b57bff', '#ff5a7a', '#ffffff'];
