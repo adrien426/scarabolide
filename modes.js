@@ -3,7 +3,7 @@
 // Toute la logique qui touche à la physique est ici. Elle tourne à l'identique chez l'hôte et chez les invités, qui la
 // rejouent pour prédire ; seul le hasard (quel pouvoir tombe) est décidé par l'hôte et voyage dans les photos.
 
-// ---------- les huit pouvoirs ----------
+// ---------- les treize pouvoirs ----------
 const POWERS = [null,
   { id: 'aimant', name: 'Aimant', note: 'Attire le ballon vers ta voiture pendant 4 secondes', color: '#5ab4ff' },
   { id: 'givre', name: 'Givre', note: 'Fige le ballon en plein vol ; une frappe brise la glace', color: '#a8e8ff' },
@@ -12,11 +12,17 @@ const POWERS = [null,
   { id: 'essaim', name: 'Essaim', note: 'Des abeilles freinent l’adversaire le plus proche et lui coupent le nitro', color: '#d99a1e' },
   { id: 'criquet', name: 'Bond de criquet', note: 'Un saut immense droit sur le ballon, pirouette rendue', color: '#86df4a' },
   { id: 'rempart', name: 'Rempart de cire', note: 'Un mur d’alvéoles ferme ta cage pendant 5 secondes', color: '#f2c14e' },
-  { id: 'rafale', name: 'Rafale', note: 'Un coup de vent projette le ballon vers le but adverse', color: '#d7f0ff' }
+  { id: 'rafale', name: 'Rafale', note: 'Un coup de vent projette le ballon vers le but adverse', color: '#d7f0ff' },
+  { id: 'mandibules', name: 'Coup de mandibules', note: 'Une pince frappe le ballon à distance, droit devant toi', color: '#ff7a59' },
+  { id: 'corne', name: 'Coup de corne', note: 'Envoie valser l’adversaire le plus proche', color: '#c58bff' },
+  { id: 'echange', name: 'Échange', note: 'Tu prends la place de l’adversaire le mieux placé, et lui la tienne', color: '#ff74d4' },
+  { id: 'trompe', name: 'Trompe de papillon', note: 'Aspire le ballon et le ramène vers toi', color: '#6fffd2' },
+  { id: 'tourbillon', name: 'Tourbillon', note: 'Pendant 5 secondes, un tourbillon emporte le ballon et les adversaires', color: '#b9d7ff' }
 ];
 const PW = Object.fromEntries(POWERS.map((p, k) => [p?.id, k]).slice(1));
 const POWER_FIRST = 6; // secondes avant le premier pouvoir ; puis TUNE.every après chaque usage
-const POWER_TIME = { aimant: 4, miel: 8, gelee: 6 }; // effets qui durent sur la voiture
+const POWER_TIME = { aimant: 4, miel: 8, gelee: 6, tourbillon: 5 }; // effets qui durent sur la voiture
+const WHIRL = 20; // rayon du tourbillon
 const WALL_IN = 9; // le rempart se dresse à cette distance devant la ligne de but
 
 // état partagé du mode en cours, remis à zéro à chaque engagement
@@ -121,7 +127,7 @@ function stick(cars, k, ball, hold = 5) {
 function usePower(cars, k, ball) {
   const c = cars[k], kind = c.pw, d = c.p.distanceTo(ball.p);
   switch (POWERS[kind].id) {
-    case 'aimant': case 'miel': case 'gelee':
+    case 'aimant': case 'miel': case 'gelee': case 'tourbillon':
       c.fx = kind; c.fxt = POWER_TIME[POWERS[kind].id]; return true;
     case 'givre':
       if (d > 90 || MX.freeze > 0 || ball.sunk) return false;
@@ -151,8 +157,55 @@ function usePower(cars, k, ball) {
       const to = _ma.set(clamp(ball.p.x * 0.3, -AR.GW * 0.6, AR.GW * 0.6), AR.GH * 0.4, attacked(c.team)).sub(ball.p).normalize();
       ball.v.addScaledVector(to, 55); ball.v.y += 10; return true;
     }
+    case 'mandibules': {
+      if (d > 42 || ball.sunk) return false;
+      release(cars, ball); MX.freeze = 0;
+      // la pince part de la voiture : le ballon s'en va dans le prolongement, un peu relevé
+      const to = _ma.copy(ball.p).sub(c.p); to.y = Math.max(to.y, d * 0.3); to.normalize();
+      ball.v.multiplyScalar(0.25).addScaledVector(to, 66); MX.ev.push(['punch', k, kind]); return true;
+    }
+    case 'corne': {
+      let best = -1, bd = 40;
+      cars.forEach((o, n) => { if (o.team !== c.team && o.dead <= 0) { const q = o.p.distanceTo(c.p); if (q < bd) { bd = q; best = n; } } });
+      if (best < 0) return false;
+      const o = cars[best], away = _ma.copy(o.p).sub(c.p).setY(0); if (away.lengthSq() < 1e-4) away.copy(c.f).setY(0); away.normalize();
+      o.v.addScaledVector(away, 34); o.v.y = Math.max(o.v.y, 0) + 24; o.w.set(away.z * 5, 0, -away.x * 5);
+      o.grounded = o.holding = false; o.jt = o.jend = 0; o.p.y += 0.4;
+      MX.ev.push(['corne', best]); return true;
+    }
+    case 'echange': {
+      // l'adversaire le plus près du ballon : c'est sa place qu'il est intéressant de prendre
+      let best = -1, bd = Infinity;
+      cars.forEach((o, n) => { if (o.team !== c.team && o.dead <= 0) { const q = o.p.distanceTo(ball.p); if (q < bd) { bd = q; best = n; } } });
+      if (best < 0) return false;
+      swapCars(c, cars[best]); MX.ev.push(['swap', k, best]); return true;
+    }
+    case 'trompe': {
+      if (d > 75 || d < 6 || ball.sunk) return false;
+      release(cars, ball); MX.freeze = 0;
+      // le ballon est lancé pour retomber sur la voiture, chute comprise
+      const t = clamp(d / 55, 0.35, 1.4), to = _ma.copy(c.p); to.y += 2.5;
+      ball.v.copy(to).sub(ball.p).divideScalar(t); ball.v.y += 0.5 * TUNE.g * t; MX.ev.push(['punch', k, kind]); return true;
+    }
   }
   return false;
+}
+// les deux voitures changent de place, avec leur élan et leur attitude
+const SWAPPED = ['grounded', 'canDodge', 'jumped', 'holding', 'touching', 'air', 'jt', 'dt', 'spun', 'jend', 'ps', 'fastT', 'fast', 'stuck', 'low', 'righting', 'skid', 'rate', 'freed'];
+function swapCars(a, b) {
+  for (const k of ['p', 'v', 'w', 'n']) { _mb.copy(a[k]); a[k].copy(b[k]); b[k].copy(_mb); }
+  _mq.copy(a.q); a.q.copy(b.q); b.q.copy(_mq);
+  for (const k of SWAPPED) { const t = a[k]; a[k] = b[k]; b[k] = t; }
+  for (const c of [a, b]) { c.axes(); c.pp.copy(c.p); c.pq.copy(c.q); } // pas de traînée entre les deux places
+}
+// pris dans le tourbillon de la voiture `c` : on tourne autour d'elle, aspiré et soulevé
+function whirl(c, p, v, dt, lift) {
+  const dx = p.x - c.p.x, dz = p.z - c.p.z, d = Math.hypot(dx, dz), dy = p.y - c.p.y;
+  if (d > WHIRL || dy > 22 || dy < -4) return false;
+  const k = (1 - d / WHIRL) * dt, ux = d > 0.5 ? dx / d : 1, uz = d > 0.5 ? dz / d : 0;
+  v.x += (-uz * 105 - ux * 55) * k; v.z += (ux * 105 - uz * 55) * k;
+  v.y += (lift + (dy < 10 ? TUNE.g : 0)) * k;
+  return true;
 }
 // à chaque pas, avant que les voitures bougent : usage des pouvoirs et effets qui pèsent sur elles
 function modePre(cars, ball, dt) {
@@ -169,6 +222,8 @@ function modePre(cars, ball, dt) {
     }
     // l'essaim : plus de nitro, des gaz bridés et de la traînée
     if (c.swarm > 0) { c.swarm = Math.max(0, c.swarm - dt); c.in.boost = false; c.in.thr = clamp(c.in.thr, -0.55, 0.55); c.v.x *= 1 - 0.8 * dt; c.v.z *= 1 - 0.8 * dt; }
+    // le tourbillon emporte les adversaires proches ; au cœur ils quittent le sol
+    if (c.fx === PW.tourbillon && c.fxt > 0) for (const o of cars) if (o.team !== c.team && o.dead <= 0 && whirl(c, o.p, o.v, dt, 26) && o.p.distanceToSquared(c.p) < 130) { o.grounded = false; o.jt = 0; }
   });
   // le porteur de miel lance le ballon en sautant
   const c = cars[MX.carrier]; if (c && c.in.jump && !c.prevJump) release(cars, ball, true);
@@ -304,7 +359,7 @@ function modeBall(cars, ball, dt) {
       return;
     }
     if (MX.carrier >= 0) release(cars, ball);
-    for (const o of cars) if (o.fx === PW.aimant && o.fxt > 0) magnet(o, ball, dt);
+    for (const o of cars) if (o.fxt > 0 && o.fx === PW.aimant) magnet(o, ball, dt); else if (o.fxt > 0 && o.fx === PW.tourbillon) whirl(o, ball.p, ball.v, dt, 30);
   }
   if (mode === 'chercheur') { MX.bump = Math.max(0, MX.bump - dt); seek(ball, dt); }
   ball.step(dt);

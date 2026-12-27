@@ -29,7 +29,7 @@ Réglage unique : *Settings → Pages → Build and deployment → Source : **De
 Dans **Régler le match** (ou dans le salon en ligne), la ligne **Jeu** choisit entre :
 
 - **Football** : le grand terrain et ses deux buts.
-- **Pouvoirs** : toutes les dix secondes, chaque voiture reçoit un pouvoir à lancer (**L3**, la touche **F** ou le bouton à l'écran) : aimant, givre, miel, gelée, essaim, rempart, rafale ou criquet.
+- **Pouvoirs** : toutes les dix secondes, chaque voiture reçoit un pouvoir à lancer (**L3**, la touche **F** ou le bouton à l'écran) : aimant, givre, miel, gelée royale, essaim, bond de criquet, rempart, rafale, coup de mandibules, coup de corne, échange, trompe de papillon ou tourbillon.
 - **Alvéoles** : pas de cages. Le sol adverse est fait d'alvéoles de cire ; le ballon les fissure puis les brise, d'autant plus largement qu'il est chargé. Le point est marqué quand il tombe dans un trou.
 - **Chercheur** : après la première touche, le ballon fonce tout seul vers le but adverse, et plus vite à chaque reprise : 93 m/s d'emblée, jusqu'à 144. Le toucher le renvoie de l'autre côté. L'engagement se fait d'un côté du terrain, ballon lancé en l'air. L'option de match **Vitesse du ballon chercheur : Douce** garde un ballon nettement plus lent.
 - **Aiguillon** : après la première touche, le ballon se plante sur la voiture qui le touche. Le porteur file au but avec lui ou le lance (**L3** / **F**) ; un choc adverse le lui arrache, et au bout de sept secondes il s'échappe.

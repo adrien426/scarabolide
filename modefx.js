@@ -13,8 +13,15 @@ const ICONS = {
   rempart: '<path d="M7 3 11 5.500v5L7 13l-4-2.500v-5ZM17 3l4 2.500v5L17 13l-4-2.500v-5ZM12 11.500l4 2.500v5L12 21.500 8 19v-5Z"/>',
   charge: '<path d="M3 17l6-5-6-5M10 17l6-5-6-5M20 5v14"/>',
   dard: '<path d="M4 20 18 6M20 4l-8 1 7 7ZM6 13l-3 7 7-3"/>',
-  rafale: '<path d="M2 8h11a3 3 0 1 0-3-3M2 12h16a3 3 0 1 1-3 3M2 16h9a2.500 2.500 0 1 1-2.500 2.500"/>'
+  rafale: '<path d="M2 8h11a3 3 0 1 0-3-3M2 12h16a3 3 0 1 1-3 3M2 16h9a2.500 2.500 0 1 1-2.500 2.500"/>',
+  mandibules: '<path d="M9 4C4 6 3 12 6 17l3 3c-1-4-2-7 0-10M15 4c5 2 6 8 3 13l-3 3c1-4 2-7 0-10M9 10l3 3 3-3"/>',
+  corne: '<path d="M4 20c1-6 5-10 10-10l6-7-1 9c-2 5-6 8-10 8ZM14 10l-3-5"/>',
+  echange: '<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
+  trompe: '<path d="M4 3v7a8 8 0 0 0 8 8c3 0 5-2 5-4.500S15 10 13 10s-3 1.500-3 3M18 3l3 3-3 3"/>',
+  tourbillon: '<path d="M3 4h18M5 8h14M8 12h11M9 16h7M11 20h3"/>'
 };
+// les coups portés à distance (pince, trompe) : un trait qui file de la voiture au ballon, le temps d'un instant
+const BEAMS = [];
 const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id] || ''}</svg>`;
 
 // Construit le décor propre au mode ; tout est rangé sous `root`, et libéré avec le stade
@@ -48,10 +55,19 @@ function powerView(root) {
   });
   // champs autour des voitures : anneaux d'aimant, halo de miel et de gelée
   const rings = Array.from({ length: 8 }, () => { const g = add(new THREE.Group()), m = glowMat(new THREE.Color()); for (let k = 0; k < 3; k++) { const e = new THREE.Mesh(hexRing(0.9, 1), m); e.rotation.x = -Math.PI / 2; g.add(e); } g.userData.m = m; return g; });
-  const tmp = new V3();
+  const tmp = new V3(), up = new V3(0, 1, 0);
+  const beams = [0, 1].map(() => add(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.8, 1, 8, 1, true), glowMat(new THREE.Color()))));
+  BEAMS.length = 0;
   return {
     update(dt, t, cars, ball, ballM, fx, cam, live) {
-      if (!live) { ice.visible = false; walls.forEach(g => { g.visible = false; }); rings.forEach(g => { g.visible = false; }); return; }
+      if (!live) { ice.visible = false; walls.forEach(g => { g.visible = false; }); rings.forEach(g => { g.visible = false; }); beams.forEach(g => { g.visible = false; }); BEAMS.length = 0; return; }
+      for (let n = BEAMS.length; n--;) if ((BEAMS[n].life -= dt) <= 0) BEAMS.splice(n, 1);
+      beams.forEach((g, n) => {
+        const b = BEAMS[n], c = b && cars[b.k]; g.visible = !!c && c.mesh.visible; if (!g.visible) return;
+        tmp.copy(ballM.position).sub(c.mesh.position); const len = tmp.length();
+        g.position.copy(c.mesh.position).addScaledVector(tmp, 0.5); g.scale.set(1, len, 1); g.quaternion.setFromUnitVectors(up, tmp.multiplyScalar(1 / (len || 1)));
+        g.material.color.set(POWERS[b.kind].color).multiplyScalar(0.9); g.material.opacity = Math.min(1, b.life * 4);
+      });
       ice.visible = MX.freeze > 0 && ballM.visible;
       if (ice.visible) { ice.position.copy(ballM.position); ice.scale.setScalar(ball.r * Math.min(1, (3 - MX.freeze) * 6 + 0.3)); ice.rotation.y = t * 0.6; }
       walls.forEach((g, k) => { const left = MX.walls[k]; g.visible = left > 0; if (g.visible) { const grow = Math.min(1, (5 - left) * 5 + 0.15), fade = Math.min(1, left * 2); g.scale.y = grow * (0.2 + 0.8 * fade); } });
@@ -59,6 +75,12 @@ function powerView(root) {
         const c = cars[k], id = c && c.fxt > 0 ? POWERS[c.fx]?.id : null, on = !!id && c.mesh.visible;
         g.visible = on; if (!on) return;
         g.position.copy(c.mesh.position); g.userData.m.color.set(POWERS[c.fx].color).multiplyScalar(id === 'gelee' ? 0.9 : 0.6);
+        if (id === 'tourbillon') {
+          // un entonnoir d'anneaux qui tourne, et ce qu'il arrache au sol
+          g.children.forEach((e, n) => { e.scale.setScalar(2.6 + n * 2.4 + Math.sin(t * 7 + n * 2) * 0.4); e.position.y = 0.3 + n * 2.1; e.material.opacity = 0.34; e.rotation.z = t * (6 - n); });
+          for (let n = Math.random() < dt * 60 ? 2 : 1; n--;) { const a = t * 6 + Math.random() * 6.28, r = 2 + Math.random() * 9, p = c.mesh.position; fx.emit(p.x + Math.cos(a) * r, p.y + Math.random() * 7, p.z + Math.sin(a) * r, -Math.sin(a) * 22, 5 + Math.random() * 6, Math.cos(a) * 22, WIND, 0.45, 0.5, 0.1, 0.7, 0, -1); }
+          return;
+        }
         g.children.forEach((e, n) => {
           const f = (t * (id === 'aimant' ? 1.4 : 0.7) + n / 3) % 1, r = id === 'aimant' ? lerp(9, 2.6, f) : 2.6 + Math.sin(t * 6 + n * 2) * 0.25;
           e.scale.setScalar(r); e.position.y = id === 'aimant' ? 0.3 : -0.3 + n * 0.45 * (id === 'gelee' ? 1.4 : 1); e.material.opacity = 1; e.rotation.z = t * (n % 2 ? -1 : 1) * 1.5;
@@ -75,7 +97,7 @@ function powerView(root) {
     }
   };
 }
-const GOLD = new THREE.Color(2.4, 1.7, 0.35), HONEY = new THREE.Color(1.0, 0.56, 0.05), DARK = new THREE.Color(0.06, 0.045, 0.01);
+const WIND = new THREE.Color(0.75, 0.9, 1.25), GOLD = new THREE.Color(2.4, 1.7, 0.35), HONEY = new THREE.Color(1.0, 0.56, 0.05), DARK = new THREE.Color(0.06, 0.045, 0.01);
 
 // ---------- sol d'alvéoles ----------
 function tileView(root) {

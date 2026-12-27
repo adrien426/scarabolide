@@ -32,7 +32,7 @@ const VARIANTS = {
   folle: ['Balle folle', 'Un petit ballon qui rebondit partout.', { mSize: '0.65', mBounce: '0.95' }],
   derby: ['Carambolage', 'Chaque contact démolit, et l’on revient aussitôt.', { mDemo: 'contact', mResp: '1', mBoost: 'rapide' }],
   fantome: ['Ballon fantôme', 'Le ballon ne se montre que par éclairs : suis son ombre au sol.', { mGhost: 'oui' }],
-  pouvoirs: ['Avec pouvoirs', 'Les huit pouvoirs s’invitent dans ce jeu.', { mRumble: 'oui' }]
+  pouvoirs: ['Avec pouvoirs', 'Les treize pouvoirs s’invitent dans ce jeu.', { mRumble: 'oui' }]
 };
 const SKIES = { auto: 'Varié', couchant: 'Couchant', jour: 'Jour', nuit: 'Nuit' };
 const STADE_CHOICES = { ...Object.fromEntries(Object.entries(STADES).map(([k, v]) => [k, v.name])), hasard: 'Au hasard' };
@@ -618,6 +618,11 @@ function powerSound(id, near) {
   else if (id === 'essaim') { T(210, 0.8, 'sawtooth', 0.09, 190); T(223, 0.8, 'sawtooth', 0.08, 204); }
   else if (id === 'criquet') { T(400, 0.16, 'square', 0.14, 1200); T(400, 0.16, 'square', 0.14, 1200, 0.18); }
   else if (id === 'rempart') { SND.puff(0.4, 500, 0.5 * near, 80); T(90, 0.4, 'square', 0.18, 60); }
+  else if (id === 'mandibules') { T(130, 0.22, 'square', 0.28, 42); SND.puff(0.22, 1500, 0.55 * near, 140); }
+  else if (id === 'corne') { T(320, 0.22, 'sawtooth', 0.2, 80); SND.puff(0.3, 700, 0.5 * near, 90); }
+  else if (id === 'echange') { T(480, 0.22, 'sine', 0.22, 1400); T(1400, 0.22, 'sine', 0.22, 480, 0.1); }
+  else if (id === 'trompe') { T(760, 0.34, 'sine', 0.24, 190); SND.puff(0.22, 900, 0.3 * near, 220); }
+  else if (id === 'tourbillon') { SND.puff(1.3, 900, 0.55 * near, 160); T(105, 1.1, 'sawtooth', 0.07, 200); }
   else SND.puff(0.9, 3200, 0.55 * near, 200);
 }
 function modeFx(e) {
@@ -626,6 +631,9 @@ function modeFx(e) {
   else if (type === 'use') { if (!c) return; powerSound(POWERS[b].id, hear(c.p)); if (mine) rumble(60, 0.7, c); if (!mine || DUO.on) toast(`${c.name} : ${POWERS[b].name}`, 1400); }
   else if (type === 'nope') { if (mine) { SND.tone(220, 0.12, 'square', 0.12, 170); tell(c, 'Hors de portée pour le moment', 1100); } }
   else if (type === 'swarm') { if (c) SND.tone(180, 0.6, 'sawtooth', 0.1 * hear(c.p), 150); if (mine) { tell(c, 'Les abeilles sont sur toi !', 1600); quake(c, 0.3); } }
+  else if (type === 'punch') { if (c && POWERS[b]) { BEAMS.length = Math.min(BEAMS.length, 1); BEAMS.push({ k: a, kind: b, life: 0.35 }); fx.burst(ball.p, 26, 14, c.hue, 0.5, 0.35, 0.06, 8); } }
+  else if (type === 'corne') { if (c) { SND.crunch(hear(c.p) * 0.7); fx.burst(c.p, 24, 14, AMBER, 0.5, 0.4, 0.07, 10); if (mine) { tell(c, 'Coup de corne !', 1300); rumble(120, 1, c); quake(c, 0.45); } } }
+  else if (type === 'swap') { const o = G.cars[b]; for (const e of [c, o]) if (e) { fx.burst(e.p, 30, 16, WIND, 0.6, 0.4, 0.06, 6); if (e.human) { quake(e, 0.25); if (e === o) tell(e, 'Vos places sont échangées !', 1500); } } }
   else if (type === 'stick') { SND.tone(140, 0.2, 'sine', 0.3 * near, 90); if (carrying() && c) { if (mine) tell(c, 'Tu portes le ballon !', 1100); if (!mine || DUO.on) toast(`${c.name} a le ballon`, 1100); } }
   else if (type === 'arm') { toast('Les aiguillons sortent !', 1100); SND.tone(520, 0.14, 'triangle', 0.16, 780); }
   else if (type === 'shot') { SND.puff(0.3, 1800, 0.4 * near, 300); SND.tone(420, 0.2, 'sawtooth', 0.12 * near, 160); if (mine) rumble(60, 0.6, c); }

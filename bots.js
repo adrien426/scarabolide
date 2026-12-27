@@ -79,6 +79,11 @@ function botPower(car, cars, ball, L, dt) {
     case 'criquet': i.use = d > 14 && d < 65 && ball.p.y > 6 && theirs; break;
     case 'rempart': i.use = danger && PRED.at > 0.3 && PRED.at < 3; break;
     case 'rafale': i.use = d < 75 && (danger || Math.abs(ball.p.z + side * AR.L) < 100 && theirs); break;
+    case 'mandibules': i.use = d < 38 && (danger || theirs && ahead); break;
+    case 'corne': i.use = cars.some(o => o.team !== car.team && o.dead <= 0 && o.p.distanceTo(car.p) < 36 && o.p.distanceTo(ball.p) < d + 6); break;
+    case 'echange': i.use = cars.some(o => o.team !== car.team && o.dead <= 0 && o.p.distanceTo(ball.p) < d - 28); break;
+    case 'trompe': i.use = d > 18 && d < 70 && !theirs && (danger || Math.abs(ball.p.z - side * AR.L) < 110); break; // je suis derrière : il revient vers moi, loin de ma cage
+    case 'tourbillon': i.use = d < 16 || cars.some(o => o.team !== car.team && o.dead <= 0 && o.p.distanceTo(car.p) < 12 && d < 30); break;
   }
   if (b.held > 15) i.use = true; // à force d'attendre, il finit par s'en servir
   if (i.use) b.pwd = 0.8; // raté : il retentera un peu plus tard
