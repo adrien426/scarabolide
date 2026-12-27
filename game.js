@@ -69,7 +69,7 @@ const RULES = { goals: '0', mBoost: 'normal', mPower: '1', mGrav: '1', mSize: '1
 // là où les pouvoirs sont déjà le jeu (ou n'y ont pas leur place), on ne les propose pas
 const variantList = mode => Object.entries(VARIANTS).filter(([k]) => k !== 'pouvoirs' || mode !== 'pouvoirs' && mode !== 'aiguillon' && mode !== 'essai').map(([k, v]) => [k, v[0]]);
 const variantOf = o => Object.keys(VARIANTS).find(k => Object.keys(RULES).every(r => r === 'goals' || o[r] === (VARIANTS[k][2][r] ?? RULES[r]))) || '';
-const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: 'clairon', banner: 'alveoles', anthems: true, glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
+const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', series: '1', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: 'clairon', banner: 'alveoles', anthems: true, glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
 const SAVED = store.get('set', {}); if (!(SAVED.v >= 2)) delete SAVED.time; if (!(SAVED.v >= 3)) delete SAVED.sens; if (!(SAVED.v >= 4)) delete SAVED.rollKeys; if (!(SAVED.v >= 5) && SAVED.finish === 'vernis') delete SAVED.finish; // d'anciens réglages ne masquent pas les nouvelles valeurs conseillées
 const SET = window.SET = { ...DEF, ...SAVED, v: 5 };
 for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS, anthem: ANTHEMS, banner: BANNERS })) if (!Object.hasOwn(o, SET[k])) SET[k] = DEF[k];
@@ -78,6 +78,8 @@ let stadeHasard = pick(Object.keys(STADES));
 function stadeFor(next) { if (SET.stade !== 'hasard') return SET.stade; if (next) stadeHasard = pick(Object.keys(STADES).filter(k => k !== stadeHasard)); return stadeHasard; }
 for (const [k, [, opts]] of Object.entries(MUT)) if (!opts.some(o => o[0] === SET[k])) SET[k] = DEF[k];
 if (!['1', '3', '5'].includes(SET.rounds)) SET.rounds = DEF.rounds;
+if (!['1', '3', '5', '7'].includes(SET.series)) SET.series = DEF.series;
+const SERIES = [['1', 'Un match'], ['3', 'Au meilleur de 3'], ['5', 'De 5'], ['7', 'De 7']];
 SET.bind = cleanBind(SET.bind);
 // une option sans effet dans le jeu choisi (elle y est masquée) ne change rien au match
 const idle = k => k === 'mSeek' && SET.mode !== 'chercheur' || k === 'mType' && !TYPED.includes(SET.mode) || k === 'mRate' && SET.mode !== 'pouvoirs' && SET.mRumble !== 'oui';
@@ -259,6 +261,10 @@ function setup(o) {
   // basket : le ballon se soulève plus facilement, et le percuter en montant l'envoie vers le panier (tir en saut)
   if (mode === 'basket') { TUNE.lift = 0.55; TUNE.pop = 1; TUNE.popV = 10; }
   ball.q.identity(); ballLook(kind);
+  // série au meilleur de 3, 5 ou 7 : elle passe d'un match au suivant ; en ligne, c'est l'hôte qui tient le compte
+  const bo = +(opt.series || 1);
+  G.series = o.demo || o.drill || cup || o.ranked || AR.pit || !(bo >= 3) ? null : net ? { n: bo, wins: [0, 1].map(t => net.cfg.wins?.[t] | 0) } : o.series?.n === bo ? o.series : { n: bo, wins: [0, 0] };
+  drawSeries();
   Object.assign(G, { score: [0, 0], demo: !!o.demo, drill: o.drill || null, net: !!net, over: false, touches: [], rec: [], paused: false, clock: +opt.time * 60, timed: +opt.time > 0, cap: o.drill || o.demo ? 0 : +opt.goals, ranked: null, bots: o.bots || (net ? net.cfg.level : SET.level), last: o, n: 0, ok: 0, clean: 0, freeze: false, save: null, win: [], shake: 0, goalInfo: null, scorer: null, spec: null, rivalCam: false });
   if (AR.pit) Object.assign(G, { clock: 0, timed: false, cap: 0 });
   if (o.demo) { me = null; G.phase = 'menu'; ball.p.set(-5.2, ball.hh, -9.5); ball.v.set(0, 0, 0); ballM.visible = !AR.pit; for (const p of PADS) p.t = 0; hero(); W.drawAds(); W.drawScreen({}); setSky(); camSnap = true; return; }
@@ -272,7 +278,7 @@ function setup(o) {
   if (o.drill) drillNext(); else {
     G.intro = net ? INTRO : calm || o.keep ? 0 : INTRO; G.held = true;
     if (isGuest()) kickoffShow(); else kickoff();
-    if (G.intro && !net?.late) presentation(AR.pit ? `Chacun pour soi : ${EJ.target} manche${EJ.target > 1 ? 's' : ''} pour gagner` : G.cup ? `${CUP_ROUNDS[G.cup.round]} contre les ${cupName(G.cup.opp)}, stade ${STADES[W.stade].name}` : `${TEAMS[0].name} contre ${TEAMS[1].name}, stade ${STADES[W.stade].name}${AR.forme === 'standard' ? '' : `, terrain ${FORMES[AR.forme].name.toLowerCase()}`}`);
+    if (G.intro && !net?.late) presentation(AR.pit ? `Chacun pour soi : ${EJ.target} manche${EJ.target > 1 ? 's' : ''} pour gagner` : G.cup ? `${CUP_ROUNDS[G.cup.round]} contre les ${cupName(G.cup.opp)}, stade ${STADES[W.stade].name}` : `${TEAMS[0].name} contre ${TEAMS[1].name}, stade ${STADES[W.stade].name}${AR.forme === 'standard' ? '' : `, terrain ${FORMES[AR.forme].name.toLowerCase()}`}${G.series ? ` · match ${G.series.wins[0] + G.series.wins[1] + 1} de la série` : ''}`);
   }
   const later = o.drill ? 0 : (G.intro || 0) * 1000; // les astuces attendent la fin de la présentation
   if (device === 'touch' && !o.drill && !G.duo && !store.get('hint', {}).pad) { store.set('hint', { ...store.get('hint', {}), pad: 1 }); setTimeout(() => toast('L1 et R1 en haut : tonneaux. La croix : messages', 4500), later + 1500); }
@@ -744,6 +750,19 @@ function finish() {
   }
   endText(team);
 }
+// les points de la série, sous le chrono : une pastille par victoire à obtenir
+function drawSeries() {
+  const S = G.series, box = $('serie'); box.hidden = !S; if (!S) return;
+  const dots = t => Array.from({ length: Math.ceil(S.n / 2) }, (_, i) => `<i class="${i < S.wins[t] ? t ? 'b' : 'a' : ''}"></i>`);
+  box.innerHTML = dots(0).reverse().join('') + '<i class="sep"></i>' + dots(1).join(''); box.title = `Série au meilleur de ${S.n}`;
+}
+// à la fin d'un match de la série : qui mène, ou qui l'emporte ; le bouton propose la suite
+function seriesEnd(team) {
+  const S = G.series; if (!S) return '';
+  S.wins[team]++; S.over = S.wins[team] >= Math.ceil(S.n / 2); drawSeries();
+  if (!isGuest()) $('again').textContent = S.over ? 'Nouvelle série' : 'Match suivant';
+  return S.over ? ` Série remportée par ${TEAMS[team].name}, ${S.wins[team]} à ${S.wins[1 - team]} !` : ` Série au meilleur de ${S.n} : ${TEAMS[0].name} ${S.wins[0]}, ${TEAMS[1].name} ${S.wins[1]}.`;
+}
 function endText(team) {
   if (G.duo) return duoEnd(team);
   const mine = me.team, win = AR.pit ? !!me.mvp : team === mine;
@@ -758,7 +777,7 @@ function endText(team) {
   }
   if (!cup && G.ranked) res = rankedEnd(G.ranked, win);
   remember({ mode: AR.mode, size: G.cars.length / 2, win, sc: AR.pit ? null : [G.score[mine], G.score[1 - mine]], kind: G.ranked ? 'classé' : G.cup ? 'coupe' : G.net ? 'amis' : 'amical', pl: G.ranked?.pl, d: res?.d ?? null, st: [me.st.but, me.st.passe, me.st.arret, me.st.tir] });
-  $('endP').textContent = (me.mvp && !AR.pit ? 'Meilleur joueur du match. ' : '') + (cup ? cup.text : res ? res.text : G.net ? 'Match entre amis : le rang ne change pas.' : 'Match amical : le rang se joue en Classé.') + xp; show('end');
+  $('endP').textContent = (me.mvp && !AR.pit ? 'Meilleur joueur du match. ' : '') + (cup ? cup.text : res ? res.text : G.net ? 'Match entre amis : le rang ne change pas.' : 'Match amical : le rang se joue en Classé.') + seriesEnd(team) + xp; show('end');
 }
 const rank = e => { const t = clamp(Math.floor(e / 200), 0, 7), top = t === 7, d = Math.min(2, Math.floor((e - t * 200) / 67)); return { name: RANKS[t] + (top ? '' : ' ' + ['I', 'II', 'III'][d]), pct: top ? 100 : Math.min(100, (e - t * 200 - d * 67) / 67 * 100) }; };
 
@@ -941,7 +960,7 @@ const playSub = () => { const n = LEVELS[SET.level].name.toLowerCase(), t = SET.
 const drawSetup = () => {
   const open = $('mut')?.open ? ' open' : '';
   const solo = SET.mode === 'ejection';
-  $('setup').innerHTML = '<div class="mcol">' + seg('mode', 'Jeu', MODES, 0, SET.mode, 'grid') + `<p class="note" id="modeNote">${MODE_NOTES[SET.mode]}</p>` + (solo ? '' : seg('variant', 'Variante', variantList(SET.mode), 0, variantOf(SET), 'grid') + `<p class="note">${VARIANTS[variantOf(SET)]?.[1] || 'Réglages sur mesure, dans les options spéciales.'}</p>`) + '</div><div class="mcol">' + seg('size', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }) + seg('level', 'Niveau des bots', names(LEVELS)) + seg('duo', 'Écran partagé', DUO_CHOICES) + (SET.duo === 'non' ? '' : seg('split', 'Découpage', DUO_SPLITS) + seg('car2', 'Voiture du joueur 2', names(CHASSIS), 0, SET.car2, 'grid') + '<p class="note">Joueur 1 : manette ou clavier. Joueur 2 : une manette, qui rejoint en appuyant sur un bouton. Ces parties ne comptent pas au palmarès.</p>') + (solo ? seg('rounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']]) : seg('time', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['0', 'Sans fin']])) + stadePics('stade', SET.stade) + `<p class="note">${STADES[SET.stade]?.note || 'Un stade différent à chaque match.'}</p>` + (FORM_MODES.includes(SET.mode) ? seg('forme', 'Terrain', names(FORMES), 0, SET.forme, 'grid') + (FORMES[SET.forme].note ? `<p class="note">${FORMES[SET.forme].note}</p>` : '') : '') + (STADES[SET.stade]?.sky ? '' : seg('mood', 'Ciel', SKIES)) +
+  $('setup').innerHTML = '<div class="mcol">' + seg('mode', 'Jeu', MODES, 0, SET.mode, 'grid') + `<p class="note" id="modeNote">${MODE_NOTES[SET.mode]}</p>` + (solo ? '' : seg('variant', 'Variante', variantList(SET.mode), 0, variantOf(SET), 'grid') + `<p class="note">${VARIANTS[variantOf(SET)]?.[1] || 'Réglages sur mesure, dans les options spéciales.'}</p>`) + '</div><div class="mcol">' + seg('size', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }) + seg('level', 'Niveau des bots', names(LEVELS)) + seg('duo', 'Écran partagé', DUO_CHOICES) + (SET.duo === 'non' ? '' : seg('split', 'Découpage', DUO_SPLITS) + seg('car2', 'Voiture du joueur 2', names(CHASSIS), 0, SET.car2, 'grid') + '<p class="note">Joueur 1 : manette ou clavier. Joueur 2 : une manette, qui rejoint en appuyant sur un bouton. Ces parties ne comptent pas au palmarès.</p>') + (solo ? seg('rounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']]) : seg('time', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['0', 'Sans fin']]) + seg('series', 'Série', SERIES, 0, SET.series, 'grid')) + stadePics('stade', SET.stade) + `<p class="note">${STADES[SET.stade]?.note || 'Un stade différent à chaque match.'}</p>` + (FORM_MODES.includes(SET.mode) ? seg('forme', 'Terrain', names(FORMES), 0, SET.forme, 'grid') + (FORMES[SET.forme].note ? `<p class="note">${FORMES[SET.forme].note}</p>` : '') : '') + (STADES[SET.stade]?.sky ? '' : seg('mood', 'Ciel', SKIES)) +
     `<details id="mut"${open}><summary>Options spéciales</summary>${Object.entries(MUT).filter(([k]) => (k !== 'mSeek' || SET.mode === 'chercheur') && (k !== 'mType' || TYPED.includes(SET.mode)) && (k !== 'mRate' || SET.mode === 'pouvoirs' || SET.mRumble === 'oui')).map(([k, [label, opts]]) => seg(k, label, opts, 0, SET[k], opts.length > 4 ? 'grid' : '')).join('')}<button data-reset="rules">Règles standard</button></details></div>`;
 };
 drawSetup();
@@ -1127,7 +1146,7 @@ document.addEventListener('click', e => {
   if (b.dataset.preset) { const p = PRESETS[b.dataset.preset]; for (const k of CAMKEYS) SET[k] = p[1][k] ?? CFG[k]; store.set('set', SET); drawSettings(); document.querySelector(`[data-preset=${b.dataset.preset}]`).focus(); return; }
   if (b.dataset.reset) { Object.assign(SET, b.dataset.reset === 'cfg' ? CFG : b.dataset.reset === 'bind' ? { bind: { ...DEFBIND } } : RULES); store.set('set', SET); drawSetup(); drawSettings(); padStyle(); padLabels(G.drill === 'tuto' ? DEFBIND : SET.bind); if (!G.demo) TUNE.dz = SET.dzDodge; document.querySelector(`[data-reset=${b.dataset.reset}]`).focus(); return; }
   if (b.dataset.to) { if (b.dataset.to === 'settings' && current !== 'credits') setFrom = 'home'; return show(b.dataset.to); }
-  ({ play: () => launch({ duo: SET.duo }), play2: () => launch({ duo: SET.duo }), bPause: () => window.onOptions(), bReset: () => drillNext(), bKeep: atKeep, resume: () => window.onOptions(), restart: () => launch({ ...G.last, keep: true }), searchStop: rankedCancel, watch: viewStart, again: () => { if (G.cup) { menu(); return show('cup'); } if (G.ranked) return rankedPlay(G.ranked.pl); if (G.net) return netStart(); if (G.drill !== 'tuto') return launch(G.last); SET.level = 'facile'; store.set('set', SET); drawSetup(); launch({}); }, coachSkip: () => tutoSkip(), quit: menu, endQuit: menu, pSettings: () => { setFrom = 'pause'; show('settings'); }, setBack: () => show(setFrom) })[b.id]?.();
+  ({ play: () => launch({ duo: SET.duo }), play2: () => launch({ duo: SET.duo }), bPause: () => window.onOptions(), bReset: () => drillNext(), bKeep: atKeep, resume: () => window.onOptions(), restart: () => launch({ ...G.last, keep: true, series: G.series }), searchStop: rankedCancel, watch: viewStart, again: () => { if (G.cup) { menu(); return show('cup'); } if (G.ranked) return rankedPlay(G.ranked.pl); if (G.net) return netStart(); if (G.drill !== 'tuto') return launch({ ...G.last, series: G.series && !G.series.over ? G.series : null }); SET.level = 'facile'; store.set('set', SET); drawSetup(); launch({}); }, coachSkip: () => tutoSkip(), quit: menu, endQuit: menu, pSettings: () => { setFrom = 'pause'; show('settings'); }, setBack: () => show(setFrom) })[b.id]?.();
 });
 // un deuxième doigt (l'autre pouce tient le stick) ne produit pas de clic : on l'écoute à part
 $('coachSkip').addEventListener('pointerup', e => { if (!e.isPrimary) tutoSkip(); });

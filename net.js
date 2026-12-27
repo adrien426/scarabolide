@@ -26,6 +26,8 @@ function cleanCfg(c) {
   const out = { mode: known(c?.mode, MODES, 'foot'), size: ['1', '2', '3', '4'].includes(c?.size) ? c.size : '2', bots: c?.bots === '0' ? '0' : '1', level: known(c?.level, LEVELS, 'normal'), time: ['2', '3', '5', '10', '20', '0'].includes(c?.time) ? c.time : '5', rounds: ['1', '3', '5'].includes(c?.rounds) ? c.rounds : '3', mood: known(c?.mood, SKIES, 'jour'), stade: known(c?.stade, STADE_CHOICES, 'ruche'), forme: known(c?.forme, FORMES, 'standard') };
   for (const [k, [, opts]] of Object.entries(MUT)) out[k] = opts.some(o => o[0] === c?.[k]) ? c[k] : RULES[k];
   out.variant = known(c?.variant, VARIANTS, '');
+  // série au meilleur de 3, 5 ou 7 : le compte des victoires voyage avec chaque match
+  out.series = ['1', '3', '5', '7'].includes(c?.series) ? c.series : '1'; out.wins = [0, 1].map(t => clamp(c?.wins?.[t] | 0, 0, 3));
   // match classé : le jeu concerné et le niveau moyen de chaque équipe
   if (Object.hasOwn(PLAYLISTS, c?.ranked)) Object.assign(out, { ranked: c.ranked, mmr: [0, 1].map(t => clamp(Math.round(+c.mmr?.[t]) || 300, 0, 2500)) });
   return out;
@@ -125,7 +127,7 @@ async function netHost() {
       try { peer = await openPeer(ROOM + code); } catch (e) { if (e.type !== 'unavailable-id' || n > 3) throw e; }
     }
     if (mine !== NET.attempt) return peer.destroy();
-    Object.assign(NET, { peer, code, role: 'host', id: 0, cfg: { mode: SET.mode, size: SET.size, bots: '1', level: SET.level, time: SET.time, rounds: SET.rounds, stade: SET.stade, forme: SET.forme } });
+    Object.assign(NET, { peer, code, role: 'host', id: 0, cfg: { mode: SET.mode, size: SET.size, bots: '1', level: SET.level, time: SET.time, rounds: SET.rounds, series: SET.series, stade: SET.stade, forme: SET.forme } });
     NET.players = [{ id: 0, name: netName(), team: 0, look: netLook(), dz: SET.dzDodge }];
     peer.on('connection', netWelcome);
     // la liaison avec le service de présentation se rétablit seule (téléphone mis en veille, réseau changé)
@@ -223,6 +225,9 @@ function netStart(ranked, botsLevel) {
   }
   // les règles (options spéciales) sont celles de l'hôte ; en classé, toujours les règles standard
   const cfg = cleanCfg({ ...NET.cfg, ...(ranked ? RULES : Object.fromEntries(Object.keys(RULES).map(k => [k, SET[k]]))), mood: ranked || SET.mood === 'auto' ? pick(['couchant', 'nuit', 'jour']) : SET.mood, stade: ranked || NET.cfg.stade === 'hasard' ? pick(Object.keys(STADES)) : NET.cfg.stade, forme: ranked ? 'standard' : NET.cfg.forme, ...ranked });
+  // la série continue tant qu'elle n'est pas gagnée (le retour au salon l'efface)
+  if (ranked) cfg.series = '1';
+  cfg.wins = G.series && !G.series.over && G.series.n === +cfg.series ? [...G.series.wins] : [0, 0];
   Object.assign(NET, { match: cfg, playing: true, tick: 0, sent: 0, startTick: 0, dirty: false, seats: {} });
   for (const p of NET.players) if (p.conn) { p.ticks.fill(-1); p.newest = -1; p.last = NEUTRAL; p.heard = performance.now(); }
   netMsg(''); launch({ net: { roster, cfg, you: NET.id }, bots: botsLevel }); // l'engagement date le départ
@@ -545,8 +550,8 @@ function drawRoom() {
   const sig = host + JSON.stringify(R.cfg);
   if (sig !== roomDrawn) {
     roomDrawn = sig;
-    if (host) $('roomOpts').innerHTML = seg('netMode', 'Jeu', MODES, false, R.cfg.mode, 'grid') + seg('netSize', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }, false, R.cfg.size) + stadePics('netStade', R.cfg.stade) + (FORM_MODES.includes(R.cfg.mode) ? seg('netForme', 'Terrain', names(FORMES), false, R.cfg.forme, 'grid') : '') + seg('netBots', 'Places libres', [['1', 'Des bots'], ['0', 'Personne']], false, R.cfg.bots) + seg('netLevel', 'Niveau des bots', names(LEVELS), false, R.cfg.level) + (solo ? '' : seg('netVariant', 'Variante', variantList(R.cfg.mode), false, R.cfg.variant, 'grid')) + (solo ? seg('netRounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']], false, R.cfg.rounds) : seg('netTime', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['0', 'Sans fin']], false, R.cfg.time));
-    else $('roomOpts').replaceChildren(el('p', '', `${STADE_CHOICES[R.cfg.stade]} · ${MODES[R.cfg.mode]}${FORM_MODES.includes(R.cfg.mode) && R.cfg.forme !== 'standard' ? ` · terrain ${FORMES[R.cfg.forme].name.toLowerCase()}` : ''}${solo || R.cfg.variant === 'classique' ? '' : ` · ${VARIANTS[R.cfg.variant]?.[0] || 'règles spéciales'}`} · ${solo ? `${2 * size} joueurs` : `${size} contre ${size}`} · ${bots ? `places libres tenues par des bots (${level})` : 'sans bots'} · ${solo ? `${R.cfg.rounds} manche(s) pour gagner` : R.cfg.time === '0' ? 'sans limite de temps' : R.cfg.time + ' minutes'}`));
+    if (host) $('roomOpts').innerHTML = seg('netMode', 'Jeu', MODES, false, R.cfg.mode, 'grid') + seg('netSize', solo ? 'Joueurs' : 'Format', solo ? { 1: '2', 2: '4', 3: '6', 4: '8' } : { 1: '1 v 1', 2: '2 v 2', 3: '3 v 3', 4: '4 v 4' }, false, R.cfg.size) + stadePics('netStade', R.cfg.stade) + (FORM_MODES.includes(R.cfg.mode) ? seg('netForme', 'Terrain', names(FORMES), false, R.cfg.forme, 'grid') : '') + seg('netBots', 'Places libres', [['1', 'Des bots'], ['0', 'Personne']], false, R.cfg.bots) + seg('netLevel', 'Niveau des bots', names(LEVELS), false, R.cfg.level) + (solo ? '' : seg('netVariant', 'Variante', variantList(R.cfg.mode), false, R.cfg.variant, 'grid')) + (solo ? seg('netRounds', 'Manches pour gagner', [['1', '1'], ['3', '3'], ['5', '5']], false, R.cfg.rounds) : seg('netTime', 'Durée', [['2', '2 min'], ['3', '3 min'], ['5', '5 min'], ['10', '10 min'], ['20', '20 min'], ['0', 'Sans fin']], false, R.cfg.time) + seg('netSeries', 'Série', SERIES, false, R.cfg.series || '1', 'grid'));
+    else $('roomOpts').replaceChildren(el('p', '', `${STADE_CHOICES[R.cfg.stade]} · ${MODES[R.cfg.mode]}${FORM_MODES.includes(R.cfg.mode) && R.cfg.forme !== 'standard' ? ` · terrain ${FORMES[R.cfg.forme].name.toLowerCase()}` : ''}${solo || R.cfg.variant === 'classique' ? '' : ` · ${VARIANTS[R.cfg.variant]?.[0] || 'règles spéciales'}`} · ${solo ? `${2 * size} joueurs` : `${size} contre ${size}`} · ${bots ? `places libres tenues par des bots (${level})` : 'sans bots'} · ${solo ? `${R.cfg.rounds} manche(s) pour gagner` : R.cfg.time === '0' ? 'sans limite de temps' : R.cfg.time + ' minutes'}${!solo && R.cfg.series > 1 ? ` · série au meilleur de ${R.cfg.series}` : ''}`));
   }
   $('netStart').hidden = !host; $('netSwap').hidden = R.playing || solo;
   $('roomState').textContent = R.playing ? 'Match en cours : tu joueras dès qu’une place se libère.' : host ? 'Envoie le lien, puis reviens sur le jeu : le salon ne répond que quand le jeu est à l’écran.' : 'En attente du lancement par l’hôte…';

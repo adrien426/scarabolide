@@ -148,5 +148,5 @@ function duoRender(dt) {
 function duoEnd(team) {
   const [a, b] = DUO.views.map(v => v.car), same = a.team === b.team;
   $('endT').textContent = AR.pit ? `${standings()[0].name} gagne` : same ? `${team === a.team ? 'Victoire' : 'Défaite'} ${G.score[a.team]} à ${G.score[1 - a.team]}` : `${team === a.team ? a.name : b.name} gagne ${G.score[team]} à ${G.score[1 - team]}`;
-  $('endP').textContent = 'Partie à deux sur le même écran : elle ne compte pas au palmarès.'; $('endBody').innerHTML = table(); BILAN.render($('endBody')); SND.goal(); show('end');
+  $('endP').textContent = 'Partie à deux sur le même écran : elle ne compte pas au palmarès.' + (AR.pit ? '' : seriesEnd(team)); $('endBody').innerHTML = table(); BILAN.render($('endBody')); SND.goal(); show('end');
 }
