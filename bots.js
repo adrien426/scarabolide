@@ -89,14 +89,16 @@ function botPower(car, cars, ball, L, dt) {
   if (i.use) b.pwd = 0.8; // raté : il retentera un peu plus tard
 }
 // un bot ne fonce pas dans un coéquipier joueur : si leurs trajectoires vont se croiser, c'est lui qui s'écarte.
-// Entre bots, on laisse faire : s'écarter les rendait nettement plus faibles (mesuré en duel).
+// Entre bots, seul le soutien cède le passage à un coéquipier mieux placé, et l'anticipe un peu plus tôt
+// (mesuré en duel : un à deux cinquièmes de chocs en moins, sans perte de force).
 function spare(car, cars) {
   const i = car.in;
   for (const o of cars) {
-    if (o === car || o.team !== car.team || o.dead > 0 || !o.human && o.pid == null || Math.abs(o.p.y - car.p.y) > 3) continue;
+    const bot = !o.human && o.pid == null;
+    if (o === car || o.team !== car.team || o.dead > 0 || bot && !(car.ai?.role > 0 && o.ai?.role < car.ai.role) || Math.abs(o.p.y - car.p.y) > 3) continue;
     const dx = o.p.x - car.p.x, dz = o.p.z - car.p.z, vx = o.v.x - car.v.x, vz = o.v.z - car.v.z;
-    const t = clamp(-(dx * vx + dz * vz) / (vx * vx + vz * vz + 1e-6), 0, 0.7), rx = dx + vx * t, rz = dz + vz * t; // au plus près
-    if (rx * rx + rz * rz > 26) continue;
+    const t = clamp(-(dx * vx + dz * vz) / (vx * vx + vz * vz + 1e-6), 0, bot ? 1.1 : 0.7), rx = dx + vx * t, rz = dz + vz * t; // au plus près
+    if (rx * rx + rz * rz > (bot ? 32 : 26)) continue;
     i.sx = clamp(i.sx + (rx * car.x.x + rz * car.x.z > 0 ? 1 : -1), -1, 1); i.boost = false; if (car.v.dot(car.f) > 12 && t > 0.2) i.thr = 0;
     return;
   }
@@ -127,6 +129,7 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   for (const c of cars) if (c.team !== car.team) foe = Math.min(foe, eta(c, near, ball, 1, c.boost > 15, B) + (c.dead > 0 ? 9 : 0)); else if (c !== car) { const t = time(c); if (t < mine || (t === mine && cars.indexOf(c) < cars.indexOf(car))) role++; }
 
   if (b.ko > 5) role = 0;
+  b.role = role; b.crowd = cars.some(o => o !== car && o.team === car.team && o.dead <= 0 && o.p.distanceToSquared(car.p) < 170);
   if (role > 0 && !danger) {
     if (car.boost < 45) { const pad = nearPad(car, side, ball); if (pad) return go(car, _bg.set(pad.x, 0, pad.z), L, b, false); }
     if (role === 1) _bg.set(clamp(ball.p.x * 0.5, -70, 70), 0, clamp(ball.p.z + side * (60 + 25 * B), -AR.L + 20, AR.L - 20));
@@ -306,7 +309,7 @@ function go(car, g, L, b, rush) {
   if (Math.abs(a) > 2.3 && dist < 26) { i.thr = -1; i.sx = -Math.sign(a) * 0.8; }
   i.boost = rush && Math.abs(a) < 0.22 && dist > 18 && vf < U(2200) && car.boost > 0;
   // loin, bien en face et sans nitro à dépenser : une pirouette avant relance la voiture
-  if (L.skill > 0.4 && car.grounded && car.n.y > 0.95 && Math.abs(a) < 0.1 && i.thr > 0 && !i.slide && vf > 28 && vf < 56 && dist > (vf + 16) * 1.35 && (!i.boost || car.boost < 20 || L.skill >= 1 && dist > 95) && Math.random() < b.step * L.skill * 2.5) b.dash = 0.001;
+  if (L.skill > 0.4 && !b.crowd && car.grounded && car.n.y > 0.95 && Math.abs(a) < 0.1 && i.thr > 0 && !i.slide && vf > 28 && vf < 56 && dist > (vf + 16) * 1.35 && (!i.boost || car.boost < 20 || L.skill >= 1 && dist > 95) && Math.random() < b.step * L.skill * 2.5) b.dash = 0.001;
 }
 // saut bref, nouveau saut stick en avant, et on attend de se reposer sans toucher au stick (ce qui annulerait la pirouette)
 function dashFlip(car, b, dt) {
