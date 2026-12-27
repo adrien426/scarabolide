@@ -116,9 +116,9 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   b.t -= step;
   if (b.t <= 0) { b.t = 0.6 + Math.random() * 0.6; b.ex = (Math.random() - 0.5) * 2 * L.err; b.go = Math.random() < L.boost; b.hop = Math.random() < L.jump; b.tt = 0.26 + Math.random() * 0.14; if (Math.random() < L.doze) b.nap = 0.5 + Math.random(); }
   if (b.air > 0) { b.air -= dt; return flyTo(car, b, ball, dt); }
-  if (!car.grounded) { if (b.seq > 0) return jumpSeq(car, b, ball, dt); return level_(car); }
-  b.seq = 0;
-  if (b.nap > 0 && !kickoff) { b.nap -= step; i.thr = car.v.length() < 15 ? 0.6 : 0; return; }
+  if (!car.grounded) { if (b.save >= 0) return saveJump(car, b, ball, dt); if (b.seq > 0) return jumpSeq(car, b, ball, dt); level_(car); if (car.air > 2.5 && car.stuck > 0.05) i.jump = !car.prevJump; return; } // resté en équilibre sur le nez : un saut le remet d'aplomb
+  b.seq = 0; b.save = -1;
+  if (b.nap > 0 && !kickoff && !(AR.mode === 'chercheur' && MX.seek === Math.sign(homeZ(car)))) { b.nap -= step; i.thr = car.v.length() < 15 ? 0.6 : 0; return; } // le ballon chercheur fonce sur sa cage : pas de rêverie
 
   b.role = 0; b.crowd = false; // Chercheur et Aiguillon gardent leurs propres placements
   if (AR.mode === 'chercheur' && seekDrive(car, cars, ball, L, b)) return;
@@ -201,7 +201,25 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   const now = _bt.copy(ball.p).sub(car.p), close = now.length(), rel = _bm.copy(ball.v).sub(car.v), rate = Math.max(1, -rel.dot(now) / close), ttc = (close - ball.r - 2.4) / rate, miss = Math.abs(now.x * rel.z - now.z * rel.x) / (Math.hypot(rel.x, rel.z) || 1);
   if (!shoot && (b.hop || kickoff && L.plan > 0) && miss < 3.2 && ttc < b.tt && now.setY(0).normalize().dot(car.f) > 0.8 && (line > 0.6 || danger || kickoff) && car.v.length() > (jumpBall ? 12 : 17) && car.n.y > 0.9 && ball.p.y < 10) { b.seq = 0.001; i.jump = true; b.wait = 0; }
 }
-// ballon chercheur : inutile de lui courir après, il revient tout seul. On monte la garde, et on se met en travers quand il arrive.
+// un point juste derrière : reculer droit dessus est bien plus court que faire demi-tour
+function backTo(car, g) {
+  const dx = g.x - car.p.x, dz = g.z - car.p.z, x = -(dx * car.x.x + dz * car.x.z), y = dx * car.f.x + dz * car.f.z, far = Math.hypot(dx, dz);
+  if (!car.grounded || far > 45 || y > -0.75 * far || car.v.dot(car.f) > 16) return false;
+  car.in.thr = -1; car.in.sx = clamp(Math.atan2(x, -y) * 3, -1, 1); car.in.boost = false; return true;
+}
+// se poster en un point sans le dépasser : en marche arrière s'il est derrière, et en freinant à l'approche
+function park(car, g, L, b) {
+  const far = Math.hypot(g.x - car.p.x, g.z - car.p.z);
+  if (backTo(car, g)) return far;
+  go(car, g, L, b, far > 45);
+  if (far < 30 && car.v.dot(car.f) > 6 + far * 1.6) { car.in.thr = -1; car.in.boost = false; }
+  return far;
+}
+// ballon chercheur : inutile de lui courir après, il revient tout seul. On monte la garde et on le cueille au sol dès qu'on peut ;
+// sinon le coéquipier le mieux placé va l'attendre sur son passage devant la cage et saute à sa rencontre.
+const SAVE_Z = 14; // mètres devant la ligne de but
+// temps pour s'élever de h mètres : un saut bouton tenu, plus un second au décollage quand il faut monter haut (15 m au plus)
+const riseTime = h => h <= 2.3 ? (Math.sqrt(83 + 50.6 * h) - 9.1) / 25.3 : h <= 6.5 ? 0.2 + (14.2 - Math.sqrt(Math.max(0, 201.6 - 40.6 * (h - 2.33)))) / 20.3 : 0.22 + (23.3 - Math.sqrt(Math.max(0, 542.9 - 40.6 * (h - 2.33)))) / 20.3;
 function seekDrive(car, cars, ball, L, b) {
   const hz = homeZ(car), side = Math.sign(hz), mates = cars.filter(c => c.team === car.team && c.dead <= 0), place = mates.indexOf(car);
   // à l'engagement, seul le plus proche va au ballon
@@ -215,14 +233,33 @@ function seekDrive(car, cars, ball, L, b) {
     if (t < 0.32 && q.y > ball.r + 1.4 && car.grounded && close2(car, ball, 26) && Math.random() < 0.3 + L.jump * 0.7) { car.in.jump = true; b.seq = 0.001; b.wait = 0; }
     return true;
   }
-  return guardGoal(car, ball, L, b, mates.length, place);
+  // trop haut pour le prendre au sol : le point où il passe devant la cage, confié au plus proche
+  let k = 0; for (let n = 1; n < PRED.n; n++) if ((PRED.pts[n].z - hz) * -side < SAVE_Z) { k = n; break; }
+  const s = PRED.pts[k], t = k * PRED.dt, near = c => (c.p.x - s.x) ** 2 + (c.p.z - s.z) ** 2;
+  if (!k || car !== mates.reduce((a, c) => near(c) < near(a) ? c : a)) return guardGoal(car, ball, L, b, mates.length, place);
+  const gx = clamp(s.x, -AR.GW + 2, AR.GW - 2), far = Math.hypot(gx - car.p.x, s.z - car.p.z), need = s.y - ball.r * 0.6 - car.p.y; // viser le ballon par en dessous, en mordant franchement dessus
+  if (far < 3.5) car.in.thr = car.v.length() > 8 ? -1 : 0; else park(car, _bg.set(gx, 0, s.z), L, b);
+  if (!car.grounded || need < 0.3) return true;
+  // haut et il reste de l'énergie : les meilleurs décollent pour de bon
+  if (L.aerial && need > 6.5 && car.boost > 25 && t > 0.45 && t < 2.2 && car.n.y > 0.95 && _bt.set(s.x - car.p.x, 0, s.z - car.p.z).normalize().dot(car.f) > 0.6) {
+    b.air = t + 0.15; b.left = t; (b.aim || (b.aim = new V3())).set(0, 0, -side); b.tgt.copy(s); b.tgt.z -= side * ball.r; b.hold = 0; b.dj = false; car.in.jump = true; return true;
+  }
+  if (far < ball.r + 4 && need < 15 && t <= riseTime(need) + L.lag + 0.03 && Math.random() < 0.4 + L.jump * 0.6) { car.in.jump = true; b.save = 0; b.dj = need <= 6.5; b.wait = 0; }
+  return true;
+}
+// saut d'arrêt : tout droit, bouton tenu, puis un second saut si le ballon passe encore au-dessus
+function saveJump(car, b, ball, dt) {
+  const i = car.in; b.save += dt;
+  level_(car);
+  i.jump = b.save < 0.2;
+  if (!b.dj && b.save > 0.21) { i.jump = true; i.sx = i.sy = i.roll = 0; b.dj = true; }
 }
 // en éventail devant la cage, tournés vers le jeu
 function guardGoal(car, ball, L, b, count, place) {
   const hz = homeZ(car), side = Math.sign(hz), spread = count > 1 ? place / (count - 1) - 0.5 : 0;
-  _bg.set(clamp(ball.p.x * 0.3, -14, 14) + spread * 34, 0, hz - side * (14 + (place % 2) * 12));
+  _bg.set(clamp(ball.p.x * 0.15, -8, 8) + spread * 18, 0, hz - side * (13 + (place % 2) * 9)); // il vise le milieu de la cage
   const far = Math.hypot(_bg.x - car.p.x, _bg.z - car.p.z);
-  if (far > 9) go(car, _bg, L, b, far > 60);
+  if (far > 7) park(car, _bg, L, b);
   // sur place : petits mouvements pour se tourner vers le ballon
   else { const to = _bt.copy(ball.p).sub(car.p).setY(0).normalize(), a = Math.atan2(-to.dot(car.x), to.dot(car.f)); car.in.thr = Math.abs(a) > 0.5 ? 0.35 : 0; car.in.sx = clamp(a * 2, -1, 1); }
   return true;
@@ -297,7 +334,8 @@ function go(car, g, L, b, rush) {
   if (car.n.y < 0.7) d.y = -40; // redescendre du mur
   const x = -d.dot(car.x), y = d.dot(car.f), a = Math.atan2(x, y), dist = Math.hypot(x, y), vf = car.v.dot(car.f);
   b.stall = car.v.length() < 3.5 ? (b.stall || 0) + b.step : 0;
-  if (b.stall > 1) b.rev = 0.8;
+  if (b.stall > 0.5 && car.grounded && car.n.y < 0.5) { i.jump = true; i.thr = 0; b.stall = 0; return; } // nez au sol contre une paroi (coin d'une cage) : un saut le décolle
+  if (b.stall > 1) { b.rev = 0.8; b.stall = 0; } // puis il retente vers l'avant : reculer sans fin ne dégage pas toujours
   if (b.rev > 0) { b.rev -= b.step; i.thr = -1; i.sx = -Math.sign(a); return; }
   i.sx = clamp(a * 3.2, -1, 1);
   // les moins forts plafonnent leur allure
@@ -340,11 +378,17 @@ function stingDrive(car, cars, ball, L, b) {
   }
   // à plusieurs, le dernier reste entre le porteur et la cage, tant que celui-ci n'est pas trop près
   const own = side * AR.L, mates = cars.filter(o => o.team === car.team && o.dead <= 0), last = mates.reduce((a, o) => Math.abs(own - o.p.z) < Math.abs(own - a.p.z) ? o : a, car);
-  if (mates.length > 1 && last === car && L.plan && Math.abs(own - c.p.z) > 60) { go(car, _bg.set(clamp(c.p.x * (AR.zone ? 0.8 : 0.4), -gw, gw), 0, lerp(c.p.z, own, 0.65)), L, b, false); if (car.p.distanceTo(_bg) < 14) car.in.thr = 0; return true; }
+  const deep = AR.zone ? AR.L - AR.zone - 10 : AR.L - 8; // à l'Essai, le dernier attend devant son en-but, pas dedans
+  if (mates.length > 1 && last === car && L.plan && Math.abs(own - c.p.z) > (AR.zone ? 95 : 60)) { go(car, _bg.set(clamp(c.p.x * (AR.zone ? 0.8 : 0.4), -gw, gw), 0, clamp(lerp(c.p.z, own, 0.65), -deep, deep)), L, b, false); if (car.p.distanceTo(_bg) < 14) car.in.thr = 0; return true; }
   // dépassé : lui courir après ne sert à rien, on revient se placer entre lui et la cage
   if (L.plan && Math.abs(own - car.p.z) > Math.abs(own - c.p.z) + 8 && car.p.distanceTo(c.p) > 16) { go(car, _bg.set(clamp(c.p.x * (AR.zone ? 0.8 : 0.5), -gw, gw), 0, lerp(c.p.z, own, 0.6)), L, b, true); return true; }
-  const t = Math.min(1.2, car.p.distanceTo(c.p) / 60) * L.plan;
+  // viser là où il sera : le premier instant où, à pleine allure, on peut l'y rejoindre (les moins forts anticipent moins)
+  const dx = c.p.x - car.p.x, dz = c.p.z - car.p.z, A = c.v.x * c.v.x + c.v.z * c.v.z - 66 * 66, B2 = dx * c.v.x + dz * c.v.z;
+  const t = Math.min(1.6, A < -1 ? (-B2 - Math.sqrt(B2 * B2 - A * (dx * dx + dz * dz))) / A : 1.6) * (0.4 + 0.6 * L.plan);
   go(car, _bg.set(clamp(c.p.x + c.v.x * t, -AR.W + 6, AR.W - 6), 0, clamp(c.p.z + c.v.z * t, -AR.L + 4, AR.L - 4)), L, b, true);
+  // à portée et bien en face : une pirouette avant allonge le bras pour le plaquer
+  const reach = Math.hypot(_bg.x - car.p.x, _bg.z - car.p.z);
+  if (L.skill > 0.3 && car.grounded && car.n.y > 0.95 && reach > 5 && reach < 17 && car.v.dot(car.f) > 24 && _bt.set(_bg.x - car.p.x, 0, _bg.z - car.p.z).normalize().dot(car.f) > 0.95) b.dash = 1e-3;
   return true;
 }
 
