@@ -448,15 +448,17 @@ function buildWorld(scene, renderer, stade) {
   // une seule face : vu de derrière (caméra passée derrière la paroi), le muret ne masque pas le terrain
   // dans la cuvette, le grand arrondi du bas reste en pelouse : on y roule comme sur le terrain
   const curb = new THREE.Mesh(sheet(0, CURB), AR.R > 12 && floorM ? floorM : S({ map: curbT, roughness: 0.7, metalness: 0.1, envMapIntensity: 0.6 })); curb.receiveShadow = true; walls.add(curb);
-  const gU = w.glassU = { hex: { value: hexTex }, ball: { value: new V3() }, hit: { value: new THREE.Vector4(0, 0, 0, 9) }, lum: { value: 1 }, cA: { value: lin(TEAMS[0].glow) }, cB: { value: lin(TEAMS[1].glow) }, wet: { value: T.wet || 0 }, rainT: tU.tm };
+  const gU = w.glassU = { hex: { value: hexTex }, ball: { value: new V3() }, car: { value: new V3(0, -99, 0) }, hit: { value: new THREE.Vector4(0, 0, 0, 9) }, lum: { value: 1 }, cA: { value: lin(TEAMS[0].glow) }, cB: { value: lin(TEAMS[1].glow) }, wet: { value: T.wet || 0 }, rainT: tU.tm };
   const glassM = new THREE.ShaderMaterial({
     uniforms: gU, transparent: true, depthWrite: false, side: D,
     vertexShader: 'varying vec2 u;varying vec3 p,n;void main(){u=uv;p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 u;varying vec3 p,n;uniform sampler2D hex;uniform vec3 ball,cA,cB;uniform vec4 hit;uniform float lum,wet,rainT;
+    fragmentShader: `varying vec2 u;varying vec3 p,n;uniform sampler2D hex;uniform vec3 ball,car,cA,cB;uniform vec4 hit;uniform float lum,wet,rainT;
     void main(){float l=texture2D(hex,u).r;vec3 e=cameraPosition-p;float dc=length(e),fr=pow(1.-abs(dot(e/dc,normalize(n))),4.);
       float a=l*mix(.3,.1,smoothstep(20.,200.,dc))+fr*.13+.012;vec3 c=vec3(.75,.88,1.)*lum;
       vec3 tm=mix(cA,cB,step(0.,p.z));c=mix(c,tm*1.6,smoothstep(90.,160.,abs(p.z))*.45*smoothstep(40.,6.,p.y));
       float nb=smoothstep(20.,3.,distance(p,ball));a+=nb*(.05+l*.5);c+=nb*l*.7;
+      // ta voiture éclaire aussi le nid d'abeille : on voit où est la paroi en roulant dessus ou en volant à côté
+      float nc=smoothstep(12.,2.,distance(p,car));a+=nc*(.01+l*.2);c+=nc*l*.22;
       float dh=distance(p,hit.xyz),rg=smoothstep(5.,0.,abs(dh-hit.w*70.))*exp(-hit.w*3.2);a+=rg*(.12+l*.9);c+=rg*vec3(1.1,1.3,1.5);
       // la pluie qui ruisselle sur la verrière
       if(wet>0.){float q=(p.x+p.z)*1.9,col=floor(q),h=fract(sin(col*91.7)*4375.5),s=fract(p.y*.05+rainT*(.22+h*.4)+h*9.),line=smoothstep(.09,0.,abs(fract(q)-.5-(h-.5)*.5)),drop=smoothstep(0.,.015,s)*smoothstep(.2,.015,s)*line*step(.38,h);a+=drop*.2;c+=drop*.55;}

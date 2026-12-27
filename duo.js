@@ -130,7 +130,7 @@ function duoRender(dt) {
   renderer.setScissorTest(false); renderer.clear(); renderer.setScissorTest(true);
   DUO.views.forEach((v, k) => {
     const r = rects[k];
-    me = v.car; SET.ballcam = v.ballcam; G.rivalCam = v.rivalCam; G.spec = v.spec; G.shake = Math.max(v.shake, quakeAll); camSnap = snapAll || v.snap;
+    me = v.car; W.glassU.car.value.copy(me.mesh.position); SET.ballcam = v.ballcam; G.rivalCam = v.rivalCam; G.spec = v.spec; G.shake = Math.max(v.shake, quakeAll); camSnap = snapAll || v.snap;
     cam.fov = v.fov; cam.aspect = r.w / r.h; Object.assign(CAM, v.cam); look.copy(v.look); [PAD.lx, PAD.ly, PAD.r3] = [v.pad.lx, v.pad.ly, v.pad.r3];
     camera(dt); cam.updateProjectionMatrix();
     ghost(); placeTags(); followCam(); W.weather?.update(clockT, cam.position, r.h * px); W.show.view(r.h * px); fx.u.h.value = halo.h.value = r.h * px; W.view?.face?.(cam);
