@@ -422,7 +422,7 @@ function hitFx(c, s) {
 function onTouch(c, s) {
   hitFx(c, s);
   if (G.kick && !G.drill && !G.demo && (c.human || c.pid != null)) bonus(c, 10, 'Première touche');
-  G.kick = false; c.st.touche++; if (G.tuto) { G.tuto.touched = true; G.tuto.frozen = false; }
+  G.kick = false; if (G.tuto) { G.tuto.touched = true; G.tuto.frozen = false; }
   const j = G.juggle;
   if (c.grounded || ball.floor) G.juggle = null;
   else if (j?.c !== c) G.juggle = { c, n: 1, t: G.t };
@@ -430,7 +430,8 @@ function onTouch(c, s) {
   const flip = c.u.y < -0.35; G.lastTouch = { c, y: c.p.y, z: c.p.z, air: !c.grounded, flip, back: c.f.z * Math.sign(homeZ(c)) > 0.6 };
   if ((c.human || c.pid != null) && !c.grounded && c.p.y > 8 && G.t - (c.medalT ?? -9) > 2) { c.medalT = G.t; medal(c, flip ? 'Retourné' : 'Touche aérienne', 10); }
   const l = G.touches[G.touches.length - 1];
-  if (!l || l.c !== c || G.t - l.t > 0.5) G.touches.push({ c, t: G.t }); else l.t = G.t;
+  // une touche par contact : porter ou pousser le ballon sans le lâcher n'en fait pas des centaines (ni d'expérience)
+  if (!l || l.c !== c || G.t - l.t > 0.5) { G.touches.push({ c, t: G.t }); c.st.touche++; } else l.t = G.t;
   if (G.touches.length > 6) G.touches.shift();
   // état avant la touche : arrêt si le ballon partait dans notre but
   if (s > 3 && !G.save) G.save = { c, t: G.t, danger: PRED.goal === Math.sign(homeZ(c)) && PRED.at < 2.8, soon: PRED.at, x: ball.p.x, z: ball.p.z };
