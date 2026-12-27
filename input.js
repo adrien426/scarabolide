@@ -101,8 +101,9 @@ const keyState = () => {
   K.x = (h('KeyD') || h('ArrowRight')) - (h('KeyA') || h('ArrowLeft')); K.y = K.r2 - K.l2;
 };
 addEventListener('keydown', e => {
-  if (e.target.matches?.('input,select')) return;
-  if (document.body.dataset.ui) { if (e.code === 'Escape') window.onOptions?.(); return; }
+  // Échap dans un menu vaut « Retour » (en pause, on reprend)
+  if (e.code === 'Escape' && document.body.dataset.ui) { if (!e.repeat) { const b = document.querySelector('.screen:not([hidden]) [data-back]'); if (b) b.click(); else window.onOptions?.(); } return; }
+  if (e.target.matches?.('input,select') || document.body.dataset.ui) return;
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   if (e.code === 'Escape' || e.code === 'KeyP') { if (!e.repeat) window.onOptions?.(); return; }
   setDevice('keys'); held.add(e.code); keyState();
