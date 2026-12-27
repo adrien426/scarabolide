@@ -308,7 +308,7 @@ function kickoffShow() {
   for (const p of PADS) p.t = TUNE.boost === 'aucun' ? 1e9 : 0;
   modeReset(G.cars); ball.sunk = false; // pouvoirs remis à zéro, alvéoles réparées
   const hunt = AR.mode === 'chercheur' && !TUNE.seekSoft; if (hunt) seekPlace(ball);
-  G.phase = 'count'; G.wait = 3.01; G.count = 0; G.kick = true; G.toss = !!(AR.hoop || AR.tiles || hunt); G.rec.length = 0; G.touches = []; G.lastTouch = null; G.save = null; camSnap = true; big(); W.drawAds(); HC.scr = '';
+  G.phase = 'count'; G.wait = 3.01; G.count = 0; G.kick = true; G.toss = !!(AR.hoop || AR.tiles || hunt); G.rec.length = 0; G.touches = []; G.lastTouch = null; G.juggle = null; G.save = null; camSnap = true; big(); W.drawAds(); HC.scr = '';
 }
 // anneaux de voltige, créés au premier besoin ; le prochain à franchir est le plus vif
 const gates = [];
@@ -405,6 +405,10 @@ function onTouch(c, s) {
   hitFx(c, s);
   if (G.kick && !G.drill && !G.demo && (c.human || c.pid != null)) bonus(c, 10, 'Première touche');
   G.kick = false; c.st.touche++; if (G.tuto) { G.tuto.touched = true; G.tuto.frozen = false; }
+  const j = G.juggle;
+  if (c.grounded || ball.floor) G.juggle = null;
+  else if (j?.c !== c) G.juggle = { c, n: 1, t: G.t };
+  else if (G.t - j.t > 0.35) { j.t = G.t; if (++j.n === 3 && (c.human || c.pid != null)) medal(c, 'Jonglage', 20); }
   const flip = c.u.y < -0.35; G.lastTouch = { c, y: c.p.y, z: c.p.z, air: !c.grounded, flip, back: c.f.z * Math.sign(homeZ(c)) > 0.6 };
   if ((c.human || c.pid != null) && !c.grounded && c.p.y > 8 && G.t - (c.medalT ?? -9) > 2) { c.medalT = G.t; medal(c, flip ? 'Retourné' : 'Touche aérienne', 10); }
   const l = G.touches[G.touches.length - 1];
@@ -563,7 +567,9 @@ function explode(p, team, side, kind) {
   boom.fire(p, GLOWL[team], 1.7, side); fx.fireball(p, 2); fx.burst(p, 150, 55, GLOW[team], 1.2, 0.95, 0.08, 14); fx.burst(p, 100, 32, AMBER, 1, 0.85, 0.08, 18); fx.smoke(p, 30, 16, SMOKE, 1.8, 6, 0.45);
 }
 function demolish(v, by) {
-  v.dead = TUNE.resp; if (by.team !== v.team) award(by, 'demo', 20); netEv(['demo', G.cars.indexOf(v), G.cars.indexOf(by), NET.tick]); showDemo(v, by);
+  v.dead = TUNE.resp;
+  if (by.team !== v.team) { award(by, 'demo', 20, by.human || by.pid != null ? 'Démolition' : ''); if (by.st.demo === 7) bonus(by, 25, 'Extermination'); }
+  netEv(['demo', G.cars.indexOf(v), G.cars.indexOf(by), NET.tick]); showDemo(v, by);
 }
 function showDemo(v, by) {
   VOIX.demo(v, by); wreck.wreck(v, v.look?.paint ?? v.solo?.c ?? paintOf(v.look, v.team)); v.mesh.visible = false; boom.fire(v.p, GLOWL[v.team], 0.55); fx.fireball(v.p, 1.1); fx.burst(v.p, 60, 18, AMBER, 0.8, 0.5, 0.05); fx.smoke(v.p, 16, 6, SMOKE, 1.4, 2.6, 0.6); SND.puff(0.9, 1800, 0.7, 80, panOf(v.p)); SND.tone(110, 0.5, 'sine', 0.6, 30, 0, panOf(v.p));
@@ -676,6 +682,7 @@ function tick(dt) {
   const odd = (G.net ? NET.tick : (G.step = (G.step || 0) + 1)) & 1;
   for (let j = 0; j < G.cars.length; j++) { const k = odd ? G.cars.length - 1 - j : j; if (!modeHits(k)) continue; const c = G.cars[k], s = hitBall(c, ball); if (s > 0) { onTouch(c, s); modeTouch(G.cars, c, ball, s); } }
   if (G.drill === 'cibles') targetStep();
+  if (ball.floor) G.juggle = null;
   if (scoredSide(ball)) return goal(ball.p.z);
   if (AR.zone) { const s = essaiSide(G.cars, ball); if (s) return goal(s * AR.L); }
   if (G.tuto) return tutoTick(dt);
