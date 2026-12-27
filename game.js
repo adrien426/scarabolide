@@ -83,6 +83,8 @@ const SERIES = [['1', 'Un match'], ['3', 'Au meilleur de 3'], ['5', 'De 5'], ['7
 SET.bind = cleanBind(SET.bind);
 // une option sans effet dans le jeu choisi (elle y est masquée) ne change rien au match
 const idle = k => k === 'mSeek' && SET.mode !== 'chercheur' || k === 'mType' && !TYPED.includes(SET.mode) || k === 'mRate' && SET.mode !== 'pouvoirs' && SET.mRumble !== 'oui';
+// les matchs qui comptent pour les trophées : comme pour le palmarès, pas les règles spéciales ni l'écran partagé
+const counts = () => !G.demo && !G.duo && !G.drill && (!!G.cup || !!G.net || !special());
 const special = () => Object.keys(RULES).some(k => !idle(k) && SET[k] !== RULES[k]) || SET.time === '0';
 // les exercices et le menu gardent les règles standard
 function rules(std, o = SET) {
@@ -395,7 +397,7 @@ function drillEnd(ok) {
 }
 
 // annonces des figures d'un joueur (chez lui), avec quelques points de bonus
-const medal = (c, label, pts) => { c.st.pts += pts; if (c.human) line(duoBox(c), [[0, pts ? label + ' ' : label], [1, pts ? '+' + pts : '']], 1500); else if (c.pid != null) netTo(c.pid, ['medal', label, pts]); NET.dirty = true; };
+const medal = (c, label, pts) => { c.st.pts += pts; if (c === me && c.human && counts()) TROPHY.feat(label); if (c.human) line(duoBox(c), [[0, pts ? label + ' ' : label], [1, pts ? '+' + pts : '']], 1500); else if (c.pid != null) netTo(c.pid, ['medal', label, pts]); NET.dirty = true; };
 // points sans statistique, annoncés seulement pour le joueur
 const bonus = (c, pts, label) => { c.st.pts += pts; if (c.human) line(duoBox(c), [[0, label + ' '], [1, '+' + pts]], 1500); else if (c.pid != null) netTo(c.pid, ['bonus', label, pts]); NET.dirty = true; };
 const showFeed = (c, pts, label) => (VOIX.feed(c, label), AR.pit && !c.human) || line(c.human ? duoBox(c) : 'feed', c.human ? [[0, label + ' '], [1, '+' + pts]] : [[1, c.name + ' : '], [0, label.toLowerCase()]], 1700);
@@ -634,7 +636,7 @@ function powerSound(id, near) {
 function modeFx(e) {
   const [type, a, b] = e, c = G.cars[a], near = hear(ball.p), mine = !!c && c.human;
   if (type === 'got') { if (mine) { SND.tone(660, 0.12, 'triangle', 0.25, 990); SND.tone(990, 0.16, 'triangle', 0.2, 1480, 0.1); tell(c, `Pouvoir : ${POWERS[b].name}`, 2200); } }
-  else if (type === 'use') { if (!c) return; powerSound(POWERS[b].id, hear(c.p)); if (mine) rumble(60, 0.7, c); if (!mine || DUO.on) toast(`${c.name} : ${POWERS[b].name}`, 1400); }
+  else if (type === 'use') { if (!c) return; powerSound(POWERS[b].id, hear(c.p)); if (mine) rumble(60, 0.7, c); if (mine && c === me && counts()) TROPHY.power(POWERS[b].id, POWERS.length - 1); if (!mine || DUO.on) toast(`${c.name} : ${POWERS[b].name}`, 1400); }
   else if (type === 'nope') { if (mine) { SND.tone(220, 0.12, 'square', 0.12, 170); tell(c, 'Hors de portée pour le moment', 1100); } }
   else if (type === 'swarm') { if (c) SND.tone(180, 0.6, 'sawtooth', 0.1 * hear(c.p), 150); if (mine) { tell(c, 'Les abeilles sont sur toi !', 1600); quake(c, 0.3); } }
   else if (type === 'punch') { if (c && POWERS[b]) { BEAMS.length = Math.min(BEAMS.length, 1); BEAMS.push({ k: a, kind: b, life: 0.35 }); fx.burst(ball.p, 26, 14, c.hue, 0.5, 0.35, 0.06, 8); } }
@@ -669,6 +671,7 @@ function tick(dt) {
     if (G.freeze && live) { if (G.hold > 0) { G.hold -= dt; c.in = noInput(); } else if (Math.abs(c.in.thr) > 0.1 || c.in.boost || c.in.jump) G.freeze = false; }
   }
   modePre(G.cars, ball, dt); if (live) modeGrant(G.cars, dt);
+  if (me?.human && me.fast && !G.demo && !G.duo) TROPHY.unlock('vrombir');
   for (const c of G.cars) {
     if (c.dead > 0) continue;
     const flying = G.drill === 'libre' || G.drill === 'tuto' || !!course();
@@ -734,17 +737,18 @@ function finish() {
   if (!G.drill) { for (const c of G.cars) c.mvp = false; const best = G.cars.filter(c => c.team === team).sort((a, b) => b.st.pts - a.st.pts)[0]; if (best?.st.pts > 0) best.mvp = true; netEv(['end', G.score, netStats(), G.cars.findIndex(c => c.mvp)]); }
   podium(team);
   if (G.drill === 'tuto') {
-    store.set('hint', { ...store.get('hint', {}), tuto: 1 });
+    store.set('hint', { ...store.get('hint', {}), tuto: 1 }); TROPHY.unlock('larve');
     $('endT').textContent = G.ok > TUTO.length / 2 ? 'Tu sais jouer !' : 'Tutoriel terminé'; $('endP').textContent = `${G.ok} étape${G.ok > 1 ? 's' : ''} réussie${G.ok > 1 ? 's' : ''} sur ${TUTO.length}. Tu le retrouves dans Entraînement.`; $('endBody').textContent = ''; $('again').textContent = 'Premier match, bots faciles';
     return show('end');
   }
   if (G.drill === 'voltige' || G.drill === 'conduite') {
-    const ground = G.drill === 'conduite', key = ground ? 'slalom' : 'rings', total = ground ? SLALOM.length : RINGS.length, full = G.ok >= total, t = Math.round(G.t0 * 10) / 10, best = full && (!PROF[key] || t < PROF[key]); if (best) { PROF[key] = t; store.set('prof', PROF); }
+    const ground = G.drill === 'conduite', key = ground ? 'slalom' : 'rings', total = ground ? SLALOM.length : RINGS.length, full = G.ok >= total, t = Math.round(G.t0 * 10) / 10, best = full && (!PROF[key] || t < PROF[key]); if (full) TROPHY.unlock(ground ? 'conduite' : 'voltige'); if (best) { PROF[key] = t; store.set('prof', PROF); }
     $('endT').textContent = full ? `${fmt(t)} secondes` : `${G.ok} ${ground ? 'portes' : 'anneaux'} sur ${total}`; $('endP').textContent = full ? best ? `Nouveau record de ${ground ? 'conduite' : 'voltige'}.` : `Ton record : ${fmt(PROF[key])} secondes.` : ground ? 'Freine avant la porte, puis tiens □ dans les demi-tours pour pivoter sans perdre d’élan.' : 'En l’air, garde le nez vers l’anneau et dose le boost. Les tonneaux aident à se remettre à plat.'; $('endBody').textContent = '';
     return show('end');
   }
   if (G.drill) {
-    const n = tries(), part = G.ok / n, id = G.drill === 'atelier' && G.last.packId, best = id ? packRecord(id, G.clean) : null; if (G.drill === 'atelier' && !id) atRecord(G.last.code, G.clean);
+    const n = tries(), part = G.ok / n, id = G.drill === 'atelier' && G.last.packId; if (part >= 1 && (id || G.drill !== 'atelier')) TROPHY.unlock('sansfaute');
+    const best = id ? packRecord(id, G.clean) : null; if (G.drill === 'atelier' && !id) atRecord(G.last.code, G.clean);
     $('endT').textContent = `${G.ok} sur ${n}`; $('endP').textContent = `${G.drill === 'atelier' ? G.last.packName : DRILLS[G.drill].name}. ${G.drill === 'atelier' ? `Du premier coup : ${G.clean} sur ${n}${id ? `, record ${best}` : ''}. ` : ''}${part >= 0.8 ? id ? 'Très solide, passe au niveau suivant.' : 'Très solide, monte la difficulté en match.' : part >= 0.4 ? 'Ça vient. Vise un point de contact plus propre.' : 'Prends ton temps : la trajectoire d’abord, la vitesse ensuite.'}`; $('endBody').textContent = '';
     return show('end');
   }
@@ -776,8 +780,14 @@ function endText(team) {
     xp = ' ' + gainXp(me, win, (cup?.prize || 0) + faits.length * DEFI_XP) + (faits.length ? ` Défi${faits.length > 1 ? 's' : ''} du jour réussi${faits.length > 1 ? 's' : ''} : ${faits.join(', ')}.` : ''); store.set('prof', PROF);
   }
   if (!cup && G.ranked) res = rankedEnd(G.ranked, win);
+  const suite = seriesEnd(team);
+  if (G.cup || G.net || !special()) {
+    TROPHY.match({ win, mvp: !!me.mvp, st: me.st, conceded: AR.pit ? null : G.score[1 - mine], extra: G.over === 'extra', series: !!G.series?.over && G.series.wins[mine] > G.series.wins[1 - mine], champion: !G.net && !G.ranked && G.bots === 'champion', mode: AR.mode });
+    TROPHY.sync(PROF, store.get('hint', {}));
+    const r = G.ranked && classement()[G.ranked.pl]; if (r && r.m >= PLACEMENTS) TROPHY.rank(r.mmr);
+  }
   remember({ mode: AR.mode, size: G.cars.length / 2, win, sc: AR.pit ? null : [G.score[mine], G.score[1 - mine]], kind: G.ranked ? 'classé' : G.cup ? 'coupe' : G.net ? 'amis' : 'amical', pl: G.ranked?.pl, d: res?.d ?? null, st: [me.st.but, me.st.passe, me.st.arret, me.st.tir] });
-  $('endP').textContent = (me.mvp && !AR.pit ? 'Meilleur joueur du match. ' : '') + (cup ? cup.text : res ? res.text : G.net ? 'Match entre amis : le rang ne change pas.' : 'Match amical : le rang se joue en Classé.') + seriesEnd(team) + xp; show('end');
+  $('endP').textContent = (me.mvp && !AR.pit ? 'Meilleur joueur du match. ' : '') + (cup ? cup.text : res ? res.text : G.net ? 'Match entre amis : le rang ne change pas.' : 'Match amical : le rang se joue en Classé.') + suite + xp; show('end');
 }
 // huit rangs, chacun en trois paliers (I à III) de quatre divisions, comme sur console
 const ROMAN = ['I', 'II', 'III', 'IV'];
@@ -1141,7 +1151,8 @@ function drawStats() {
   const records = [PROF.cups ? `Coupes de la Ruche : ${PROF.cups}.` : '', PROF.slalom ? `Conduite : ${fmt(PROF.slalom)} s.` : '', PROF.rings ? `Voltige : ${fmt(PROF.rings)} s.` : ''].join(' ').trim();
   const when = t => new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
   const past = history().slice(0, 12).map(h => `<p><time>${when(h.at)}</time><b class="${h.win ? 'w' : 'l'}">${h.win ? 'V' : 'D'}</b>${h.pl && PLAYLISTS[h.pl] ? `Classé ${PLAYLISTS[h.pl].name}` : `${MODES[h.mode] || 'Match'} · ${h.kind}`}${h.note ? ` (${h.note})` : ''}<span>${h.sc ? h.sc.join(' – ') : ''}${h.d != null ? ` · ${h.d < 0 ? '−' : '+'}${Math.abs(h.d)}` : ''}</span></p>`).join('');
-  $('statsBody').innerHTML = `${defisHtml()}<h3>Classé</h3><div class="ranks">${ranks}</div><div class="nums">${[[PROF.m, 'matchs'], [pc(PROF.w, PROF.m), 'victoires'], [PROF.but, 'buts'], [pc(PROF.but, PROF.tir), 'réussite au tir'], [PROF.passe, 'passes'], [PROF.arret, 'arrêts']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>${records ? `<p>${records}</p>` : ''}${past ? `<h3>Derniers matchs</h3><div class="hist">${past}</div>` : ''}`;
+  TROPHY.sync(PROF, store.get('hint', {}));
+  $('statsBody').innerHTML = `${defisHtml()}<h3>Classé</h3><div class="ranks">${ranks}</div><div class="nums">${[[PROF.m, 'matchs'], [pc(PROF.w, PROF.m), 'victoires'], [PROF.but, 'buts'], [pc(PROF.but, PROF.tir), 'réussite au tir'], [PROF.passe, 'passes'], [PROF.arret, 'arrêts']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>${records ? `<p>${records}</p>` : ''}${TROPHY.html()}${past ? `<h3>Derniers matchs</h3><div class="hist">${past}</div>` : ''}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
