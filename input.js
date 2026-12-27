@@ -225,7 +225,7 @@ const SND = {
       const n1 = A.createOscillator(), n2 = A.createOscillator(), nlp = A.createBiquadFilter(), ng = A.createGain(), npan = A.createStereoPanner ? A.createStereoPanner() : null; n1.type = 'sawtooth'; n2.type = 'square'; nlp.type = 'lowpass'; nlp.frequency.value = 500; ng.gain.value = 0; n1.connect(nlp); n2.connect(nlp); nlp.connect(ng); const n3 = voice(ng, 0.55); if (npan) ng.connect(npan).connect(out); else ng.connect(out); n1.start(); n2.start(); this.other = { n1, n2, n3, lp: nlp, g: ng, pan: npan };
     } catch { this.ctx = null; }
   },
-  volume() { if (this.out) this.out.gain.value = 0.34 * (window.SET?.vol ?? 100) / 100; }, // le compresseur remonte le niveau de lui-même : 0,34 garde celui d'avant
+  volume() { if (this.out) this.out.gain.value = 0.55 * (window.SET?.vol ?? 100) / 100; }, // le compresseur remonte le niveau de lui-même et empêche toute saturation
   frame(car, live, hype, rival, rain, near) {
     if (!this.ctx) return; const t = this.ctx.currentTime, s = (p, v) => p.setTargetAtTime(v, t, 0.06), on = this.on && live, motor = (window.SET?.volCar ?? 100) / 100, stands = (window.SET?.volCrowd ?? 100) / 100;
     // moteur à quatre rapports : le régime monte, retombe au passage ; il force quand on accélère
