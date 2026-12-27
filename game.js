@@ -175,7 +175,7 @@ function watchPerf(dt) {
 const FPS = { n: 0, t: 0 };
 function showFps(dt) {
   const e = $('fpsv'); e.hidden = !SET.fps; if (!SET.fps || dt > 1) return;
-  FPS.n++; FPS.t += dt; if (FPS.t >= 0.5) { e.textContent = `${Math.round(FPS.n / FPS.t)} images/s · ${QUAL[PERF.lvl].name}`; FPS.n = FPS.t = 0; }
+  FPS.n++; FPS.t += dt; if (FPS.t >= 0.5) { e.textContent = `${Math.round(FPS.n / FPS.t)} images/s · ${QUAL[PERF.lvl].name}${isGuest() && NET.ping ? ` · ${Math.round(NET.ping)} ms` : ''}`; FPS.n = FPS.t = 0; }
 }
 function resize() {
   const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return;
@@ -1145,7 +1145,7 @@ const drawSettings = () => {
     '<h3>Manette</h3>' + range('sens', 'Sensibilité au volant', 0.6, 2.5, 0.1) + range('airSens', 'Sensibilité en l’air', 0.6, 2.5, 0.1) + range('dz', 'Zone morte du stick', 0, 0.3, 0.01) + range('dzDodge', 'Zone morte de pirouette', 0.2, 0.9, 0.05) + range('btnSize', 'Taille des boutons tactiles, en %', 80, 130, 5) + range('btnOpa', 'Opacité des boutons tactiles, en %', 40, 100, 5) + '<button data-edit>Déplacer les boutons tactiles</button>' + check('rollKeys', 'Ajouter des boutons de tonneau près du pouce') + check('auto', 'Accélération automatique au tactile') + check('vib', 'Vibrations (téléphone Android, manette)') +
     '<h3>Boutons</h3><p class="note">Pour la manette et les boutons tactiles ; choisir un bouton déjà pris échange les deux. Le clavier garde ses touches.</p><div class="binds">' + Object.keys(ACTIONS).map(bindRow).join('') + '</div><button data-reset="bind">Boutons d’origine</button>' +
     '<h3>Affichage</h3>' + range('hudScale', 'Taille du score et de la jauge, en %', 80, 130, 5) + check('tags', 'Noms au-dessus des voitures') + check('chatOn', 'Messages rapides') +
-    '<h3>Image et son</h3>' + seg('quality', 'Qualité de l’image', [['auto', 'Auto'], ...QUAL.map((q, k) => [String(k), q.name])]) + check('sound', 'Son') + check('anthems', 'Hymnes de but') + check('voice', 'Commentateur (voix française de l’appareil)') + range('vol', 'Volume général', 0, 100, 5) + range('volCar', 'Moteur et boost', 0, 100, 5) + range('volCrowd', 'Public', 0, 100, 5) + range('volMusic', 'Musique des menus', 0, 100, 5) + check('fps', 'Afficher les images par seconde') + '<button data-reset="cfg">Revenir aux réglages conseillés</button><button data-to="credits">Crédits</button>';
+    '<h3>Image et son</h3>' + seg('quality', 'Qualité de l’image', [['auto', 'Auto'], ...QUAL.map((q, k) => [String(k), q.name])]) + check('sound', 'Son') + check('anthems', 'Hymnes de but') + check('voice', 'Commentateur (voix française de l’appareil)') + range('vol', 'Volume général', 0, 100, 5) + range('volCar', 'Moteur et boost', 0, 100, 5) + range('volCrowd', 'Public', 0, 100, 5) + range('volMusic', 'Musique des menus', 0, 100, 5) + check('fps', 'Afficher les images par seconde (et le temps de réponse en ligne)') + '<button data-reset="cfg">Revenir aux réglages conseillés</button><button data-to="credits">Crédits</button>';
   markPreset();
 };
 const markPreset = () => { for (const [k, p] of Object.entries(PRESETS)) document.querySelector(`[data-preset=${k}]`)?.setAttribute('aria-pressed', CAMKEYS.every(c => SET[c] === (p[1][c] ?? CFG[c]))); };

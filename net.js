@@ -95,7 +95,7 @@ function netLeave() {
   if (NET.role === 'host') netAll(['bye']); else if (NET.conn?.open) NET.conn.send(['bye']);
   const peer = NET.peer; if (peer) setTimeout(() => peer.destroy(), 250);
   netWorker(false);
-  Object.assign(NET, { role: null, peer: null, conn: null, code: '', players: [], room: null, match: null, playing: false, pending: null, skips: null, stalled: false, ranked: null, startAt: 0, answer: null, seats: {}, admitted: false });
+  Object.assign(NET, { role: null, peer: null, conn: null, code: '', players: [], room: null, match: null, playing: false, pending: null, skips: null, stalled: false, ping: 0, ranked: null, startAt: 0, answer: null, seats: {}, admitted: false });
   if (location.search.includes('salon=')) try { history.replaceState(null, '', location.pathname); } catch { /* page ouverte depuis un fichier */ }
 }
 function netLost(text, left) {
