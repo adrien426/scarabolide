@@ -142,6 +142,9 @@ fieldset{border:0;margin:0 0 9px;padding:0}legend{padding:0 0 3px;font-weight:60
 .seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .seg span{display:grid;place-content:center;min-height:38px;border-radius:2px;font-weight:600;font-size:15px;line-height:1.1;padding:2px 4px}
 .seg :checked+span{background:var(--ink);color:var(--bg)}.seg :focus-visible+span{outline:3px solid var(--b);outline-offset:-3px}
+/* à la manette, le choix en cours reste toujours encadré, même après avoir touché l'écran */
+body[data-device=gp] .screen :focus{outline:3px solid var(--ink);outline-offset:-3px}
+body[data-device=gp] .screen .seg :focus+span{outline:3px solid var(--b);outline-offset:-3px}
 .seg input:disabled+span{opacity:.45;cursor:default}.seg span em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--mut)}
 .level{display:flex;justify-content:space-between;align-items:baseline;margin:0!important}.level b{font-size:26px;font-weight:800}.level span{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
 .seg.sw span::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #8796a8;margin:auto}.seg.sw em{position:absolute;opacity:0}

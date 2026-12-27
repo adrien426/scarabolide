@@ -121,6 +121,52 @@ const gpRead = (g, P) => {
   return P;
 };
 const gamepads = () => { try { return [...navigator.getGamepads()].filter(p => p && p.connected); } catch { return []; /* manette non autorisée ici */ } };
+// ---------- menus à la manette, comme sur console ----------
+// La croix (ou le stick) suit la disposition à l'écran ; gauche et droite règlent un curseur ou une liste ; maintenir
+// répète ; L1 et R1 changent d'onglet.
+const menuItems = () => [...document.querySelectorAll('.screen:not([hidden]) :is(button,input,select,summary)')].filter(e => e.offsetParent && !e.disabled);
+// le choix à présenter d'abord : le gros bouton, sinon le premier qui n'est pas « Retour » (la pastille cochée d'un groupe)
+const menuMain = L => L.find(e => e.classList.contains('go')) || L.find(e => !e.hasAttribute('data-back') && (e.type !== 'radio' || e.checked)) || L[0];
+function menuBox(e) {
+  // une pastille se voit par son étiquette ; la barre collée en bas vient après tout le contenu qu'elle recouvre
+  const r = (e.type === 'radio' || e.type === 'checkbox' ? e.closest('label') || e : e).getBoundingClientRect(), p = e.closest('.foot')?.closest('.panel');
+  const y = p ? p.scrollHeight - p.clientHeight - p.scrollTop : 0;
+  return { left: r.left, right: r.right, top: r.top + y, bottom: r.bottom + y, x: (r.left + r.right) / 2 };
+}
+function menuNext(L, el, dx, dy) {
+  const a = menuBox(el), others = L.filter(e => e !== el).map(e => [e, menuBox(e)]);
+  let best;
+  if (dx) best = others.filter(([, b]) => b.top < a.bottom - 2 && b.bottom > a.top + 2 && (b.x - a.x) * dx > 2).sort((p, q) => (p[1].x - q[1].x) * dx)[0];
+  else {
+    // la ligne la plus proche dans ce sens, puis sur elle le choix le mieux aligné
+    const gap = b => dy > 0 ? b.top - a.bottom : a.top - b.bottom, ahead = others.filter(([, b]) => gap(b) > -4), near = Math.min(...ahead.map(([, b]) => gap(b)));
+    best = ahead.filter(([, b]) => gap(b) < near + 12).sort((p, q) => Math.abs(p[1].x - a.x) - Math.abs(q[1].x - a.x))[0];
+  }
+  // rien de ce côté : le suivant dans l'ordre, pour pouvoir tout atteindre
+  return best ? best[0] : L[(L.indexOf(el) + (dx || dy) + L.length) % L.length];
+}
+function menuAdjust(el, d) {
+  if (el.tagName === 'SELECT') { const i = el.selectedIndex + d; if (i < 0 || i >= el.options.length) return; el.selectedIndex = i; }
+  else { const v = el.value, n = Math.max(1, Math.round((el.max - el.min) / (el.step || 1) / 50)); d > 0 ? el.stepUp(n) : el.stepDown(n); if (el.value === v) return; }
+  for (const t of ['input', 'change']) el.dispatchEvent(new Event(t, { bubbles: true }));
+}
+function menuPad(M, hit) {
+  const dir = M.up ? [0, -1] : M.down ? [0, 1] : M.left ? [-1, 0] : M.right ? [1, 0]
+    : Math.abs(M.x) > 0.5 && Math.abs(M.x) > Math.abs(M.y) ? [Math.sign(M.x), 0] : Math.abs(M.y) > 0.5 ? [0, -Math.sign(M.y)] : null;
+  const key = dir ? String(dir) : '', now = performance.now(), L = menuItems(), el = document.activeElement;
+  if (key !== gpPrev.dir || key && now > gpPrev.rep) {
+    gpPrev.rep = now + (key !== gpPrev.dir ? 400 : 110); gpPrev.dir = key;
+    if (dir && L.length) {
+      if (!L.includes(el)) menuMain(L).focus();
+      else if (dir[0] && (el.type === 'range' || el.tagName === 'SELECT')) menuAdjust(el, dir[0]);
+      else menuNext(L, el, ...dir).focus();
+    }
+  }
+  if (hit('cross')) { if (L.includes(el)) el.click(); else menuMain(L)?.focus(); }
+  if (hit('circle')) document.querySelector('.screen:not([hidden]) [data-back]')?.click();
+  const tab = hit('r1') - hit('l1'), T = tab ? L.filter(e => e.name === 'gtab') : [];
+  if (T.length) { const r = T[(T.findIndex(e => e.checked) + tab + T.length) % T.length]; r.click(); r.focus(); }
+}
 function pollPads() {
   const all = gamepads(), M = { ...PAD }, ui = !!document.body.dataset.ui;
   // les menus et Options obéissent à toutes les manettes ; la voiture, à celle de son joueur
@@ -133,14 +179,7 @@ function pollPads() {
   if (hit('opt')) window.onOptions?.();
   const P = gpRead(duoPad1(all), PADSRC.gp);
   if (Object.values(ui ? M : P).some(v => Math.abs(v) > 0.3)) setDevice('gp');
-  if (ui && gpPrev.ui) {
-    // navigation des menus à la manette
-    const dir = M.y > 0.5 || M.x < -0.5 || M.up || M.left ? -1 : M.y < -0.5 || M.x > 0.5 || M.down || M.right ? 1 : 0;
-    if (dir && !gpPrev.dir) { const L = [...document.querySelectorAll('.screen:not([hidden]) :is(button,input,select,summary)')].filter(e => e.offsetParent), i = L.indexOf(document.activeElement); L[(i + dir + L.length) % L.length]?.focus(); }
-    gpPrev.dir = dir;
-    if (hit('cross')) document.activeElement?.click?.();
-    if (hit('circle')) document.querySelector('.screen:not([hidden]) [data-back]')?.click();
-  }
+  if (ui && gpPrev.ui) menuPad(M, hit);
   gpPrev.ui = ui; Object.assign(gpPrev, M);
   duoPoll(all);
   const S = [remap(PADSRC.touch), PADSRC.keys, remap(PADSRC.gp)];

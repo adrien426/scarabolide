@@ -962,10 +962,11 @@ function powerHud() {
 let current = 'home', setFrom = 'home';
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id); current = id;
-  if (id) { document.body.dataset.ui = '1'; if (device === 'gp') document.querySelector(`#${id} button`)?.focus(); } else delete document.body.dataset.ui;
+  if (id) document.body.dataset.ui = '1'; else delete document.body.dataset.ui;
   const live = !G.demo && G.phase !== 'end' && (!id || id === 'pause' || (id === 'settings' && setFrom === 'pause')); document.body.classList.toggle('paused', live && !!id); $('hud').hidden = !live; $('pad').hidden = !live || !!id || !!G.watch; document.body.classList.toggle('playing', live && !G.watch); document.body.classList.toggle('watching', live && !!G.watch);
   if (id) { window.padReset?.(); closeQuick(); $('board').hidden = true; }
   if (id === 'stats') drawStats(); if (id === 'ranked') drawRanked(); if (id === 'garage') drawGarage(); if (id === 'cup') drawCup(); if (id === 'league') drawLeague(); if (id === 'atelier') drawAtelier(); if (id === 'train') drawPacks(); if (id === 'home') { playSub(); $('learn').hidden = !!store.get('hint', {}).tuto || PROF.m > 2; const n = defisFaits(); document.querySelector('#home [data-to=stats]').replaceChildren('Profil ', el('em', '', `défis ${n}/3`)); } if (!id && G.tuto) tutoShow(); layout();
+  if (id && device === 'gp') menuMain(menuItems())?.focus(); // à la manette, une fois l'écran dessiné
 }
 // l'écran ne s'éteint pas tant qu'on joue, même à la manette
 let awake = null;
