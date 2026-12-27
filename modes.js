@@ -191,7 +191,7 @@ function usePower(cars, k, ball) {
   return false;
 }
 // les deux voitures changent de place, avec leur élan et leur attitude
-const SWAPPED = ['grounded', 'canDodge', 'jumped', 'holding', 'touching', 'air', 'jt', 'dt', 'spun', 'jend', 'ps', 'fastT', 'fast', 'stuck', 'low', 'righting', 'skid', 'rate', 'freed'];
+const SWAPPED = ['grounded', 'canDodge', 'jumped', 'holding', 'touching', 'air', 'jt', 'dt', 'spun', 'jend', 'ps', 'fastT', 'fast', 'stuck', 'low', 'righting', 'skid', 'rate', 'freed', 'ax', 'ay', 'az', 'dx', 'dy', 'steer'];
 function swapCars(a, b) {
   for (const k of ['p', 'v', 'w', 'n']) { _mb.copy(a[k]); a[k].copy(b[k]); b[k].copy(_mb); }
   _mq.copy(a.q); a.q.copy(b.q); b.q.copy(_mq);

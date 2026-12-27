@@ -784,7 +784,7 @@ function endText(team) {
   const suite = seriesEnd(team);
   if (G.cup || G.net || !special()) {
     TROPHY.match({ win, mvp: !!me.mvp, st: me.st, conceded: AR.pit ? null : G.score[1 - mine], extra: G.over === 'extra', series: !!G.series?.over && G.series.wins[mine] > G.series.wins[1 - mine], champion: !G.net && !G.ranked && G.bots === 'champion', mode: AR.mode });
-    TROPHY.sync(PROF, store.get('hint', {}));
+    TROPHY.sync(PROF, store.get('hint', {}), true);
     const r = G.ranked && classement()[G.ranked.pl]; if (r && r.m >= PLACEMENTS) TROPHY.rank(r.mmr);
   }
   remember({ mode: AR.mode, size: G.cars.length / 2, win, sc: AR.pit ? null : [G.score[mine], G.score[1 - mine]], kind: G.ranked ? 'classé' : G.cup ? G.cup.league ? 'championnat' : 'coupe' : G.net ? 'amis' : 'amical', pl: G.ranked?.pl, d: res?.d ?? null, st: [me.st.but, me.st.passe, me.st.arret, me.st.tir] });

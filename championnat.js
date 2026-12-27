@@ -22,7 +22,8 @@ const scoreOk = s => Array.isArray(s) && s.length === 2 && s.every(Number.isFini
 function leagueLoad() {
   const c = store.get('championnat', {}), team = id => id === 'moi' || Object.hasOwn(CUP_TEAMS, id), game = m => m && Array.isArray(m.p) && m.p.length === 2 && m.p.every(team) && (m.s === null || scoreOk(m.s));
   const ok = Array.isArray(c.teams) && c.teams.length === 8 && new Set(c.teams).size === 8 && c.teams.includes('moi') && c.teams.every(team) && c.mode in MODES && c.level in CUP_LEVELS
-    && Array.isArray(c.res) && c.res.length <= LEAGUE_DAYS && c.res.every(d => Array.isArray(d) && d.length === 4 && d.every(scoreOk)) && (!c.semi || Array.isArray(c.semi) && c.semi.length === 2 && c.semi.every(game)) && (!c.final || game(c.final));
+    && Array.isArray(c.res) && c.res.length <= LEAGUE_DAYS && c.res.every(d => Array.isArray(d) && d.length === 4 && d.every(scoreOk)) && (!c.semi || Array.isArray(c.semi) && c.semi.length === 2 && c.semi.every(game)) && (!c.final || game(c.final))
+    && (c.res.length < LEAGUE_DAYS || !!c.semi);
   return ok ? c : null;
 }
 function leagueNew(mode, size, level) {

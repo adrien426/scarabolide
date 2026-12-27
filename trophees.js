@@ -79,8 +79,8 @@ const TROPHY = (() => {
     // le rang atteint en classé (après les placements) : Or à 400 points, Diamant à 800
     rank(mmr) { if (mmr >= 400) unlock('rangor'); if (mmr >= 800) unlock('diamant'); },
     // ce que les records déjà gardés prouvent (parties jouées avant les trophées)
-    sync(p, hint) {
-      const q = (ok, id) => ok && unlock(id, true);
+    sync(p, hint, loud) {
+      const q = (ok, id) => ok && unlock(id, !loud);
       q(p.but >= 1, 'piqure'); q(p.arret >= 1, 'carapace'); q(p.passe >= 1, 'butinage'); q(p.demo >= 1, 'dard'); q(p.w >= 1, 'envol'); q(p.w >= 50, 'colonie'); q(p.but >= 100, 'cent');
       q(p.cups >= 1, 'coupe'); q(p.leagues >= 1, 'saison'); q(p.rings > 0, 'voltige'); q(p.slalom > 0, 'conduite'); q(hint?.tuto, 'larve');
     },
