@@ -120,6 +120,7 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   b.seq = 0;
   if (b.nap > 0 && !kickoff) { b.nap -= step; i.thr = car.v.length() < 15 ? 0.6 : 0; return; }
 
+  b.role = 0; b.crowd = false; // Chercheur et Aiguillon gardent leurs propres placements
   if (AR.mode === 'chercheur' && seekDrive(car, cars, ball, L, b)) return;
   if (carrying() && stingDrive(car, cars, ball, L, b)) return;
   const hz = homeZ(car), side = Math.sign(hz), near = PRED.pts[8], danger = PRED.goal === side, B = L.bold || 0;
