@@ -53,6 +53,8 @@ function classement() {
   return d;
 }
 const rankName = r => r.m < PLACEMENTS ? `Placement ${r.m}/${PLACEMENTS}` : rank(r.mmr).name;
+// quatre crans sous le rang : la division où l'on se trouve
+const divPips = r => { if (r.m < PLACEMENTS) return ''; const d = rank(r.mmr).div; return d ? `<span class="divs">${[1, 2, 3, 4].map(k => `<i${k <= d ? ' class="on"' : ''}></i>`).join('')}</span>` : ''; };
 const badge = r => `<i class="badge" style="--c:${r.m < PLACEMENTS ? '#5c6b80' : TIERS[Math.min(7, Math.floor(r.mmr / 200))]}"></i>`;
 // pendant les placements le rang bouge vite, ensuite plus doucement
 function rankedApply(pl, opp, win) {
@@ -76,13 +78,14 @@ function rankedForfeit() {
 }
 // rend le texte de fin et l'écart de points
 function rankedEnd(R, win) {
-  const old = rankName(classement()[R.pl]), { r, before, reward, rw, season: s } = rankedApply(R.pl, R.opp, win), name = PLAYLISTS[R.pl].name;
+  const was = classement()[R.pl], old = was.m < PLACEMENTS ? null : rank(was.mmr), { r, before, reward, rw, season: s } = rankedApply(R.pl, R.opp, win), name = PLAYLISTS[R.pl].name;
   const prize = reward !== null ? ` Récompense débloquée : lueur ${RANKS[reward]} et titre « ${titleText(reward + ':' + s)} », au garage.` : win && rw.level < 8 && rw.wins ? ` Récompense ${RANKS[rw.level]} : ${rw.wins} victoire${rw.wins > 1 ? 's' : ''} sur ${REWARD_WINS}.` : '';
   const D = r.mmr - before, out = text => ({ text: text + prize, d: D });
   if (r.m < PLACEMENTS) return out(`${name} : match de placement ${r.m} sur ${PLACEMENTS}.`);
-  const now = rank(r.mmr).name;
-  if (r.m === PLACEMENTS) return out(`${name}, placements terminés : ${now}, ${r.mmr} points.`);
-  return out(`${now !== old ? (D > 0 ? 'Promotion ! ' : 'Rétrogradation. ') : ''}${name} : ${now}, ${r.mmr} points (${D < 0 ? '−' : '+'}${Math.abs(D)}).`);
+  const now = rank(r.mmr);
+  if (r.m === PLACEMENTS) return out(`${name}, placements terminés : ${now.name}, ${r.mmr} points.`);
+  const move = !old || now.name === old.name ? '' : now.tier !== old.tier ? D > 0 ? 'Promotion ! ' : 'Rétrogradation. ' : D > 0 ? 'Division supérieure. ' : 'Division inférieure. ';
+  return out(`${move}${name} : ${now.name}, ${r.mmr} points (${D < 0 ? '−' : '+'}${Math.abs(D)}).`);
 }
 
 // ---------- historique ----------
@@ -107,7 +110,7 @@ function drawRanked() {
   if (d.fresh) { delete d.fresh; store.set('classe', d); notice(`Nouvelle saison : tes points ont été rapprochés du départ et les placements sont à refaire.`, 8000); }
   $('season').innerHTML = `<p><b>Saison ${S.n} · ${S.name}</b><span>encore ${S.days} jour${S.days > 1 ? 's' : ''}${d.last ? ` · saison ${d.last.s} : ${RANKS[d.last.tier]}` : ''}</span></p>`
     + (next < 0 ? '<p>Toutes les récompenses de la saison sont gagnées.</p>' : `<p><i class="badge" style="--c:${TIERS[next]}"></i><span>Récompense ${RANKS[next]} : ${rw.wins} victoire${rw.wins > 1 ? 's' : ''} sur ${REWARD_WINS}${next ? ` à ce rang ou plus haut` : ''}</span></p><div class="bar"><i style="width:${rw.wins / REWARD_WINS * 100}%;background:${TIERS[next]}"></i></div>`);
-  $('queues').innerHTML = Object.entries(PLAYLISTS).map(([k, p]) => `<button data-queue="${k}">${badge(d[k])}<b>${p.name} <small>${p.note}</small></b><em>${rankName(d[k])}${d[k].m < PLACEMENTS ? '' : ` · ${d[k].mmr}`}</em></button>`).join('');
+  $('queues').innerHTML = Object.entries(PLAYLISTS).map(([k, p]) => `<button data-queue="${k}">${badge(d[k])}<b>${p.name} <small>${p.note}</small></b><em>${rankName(d[k])}${d[k].m < PLACEMENTS ? '' : ` · ${d[k].mmr}`}${divPips(d[k])}</em></button>`).join('');
   $('rkOnline').checked = d.online !== false;
 }
 function drawSearch() {

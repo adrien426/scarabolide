@@ -779,7 +779,14 @@ function endText(team) {
   remember({ mode: AR.mode, size: G.cars.length / 2, win, sc: AR.pit ? null : [G.score[mine], G.score[1 - mine]], kind: G.ranked ? 'classé' : G.cup ? 'coupe' : G.net ? 'amis' : 'amical', pl: G.ranked?.pl, d: res?.d ?? null, st: [me.st.but, me.st.passe, me.st.arret, me.st.tir] });
   $('endP').textContent = (me.mvp && !AR.pit ? 'Meilleur joueur du match. ' : '') + (cup ? cup.text : res ? res.text : G.net ? 'Match entre amis : le rang ne change pas.' : 'Match amical : le rang se joue en Classé.') + seriesEnd(team) + xp; show('end');
 }
-const rank = e => { const t = clamp(Math.floor(e / 200), 0, 7), top = t === 7, d = Math.min(2, Math.floor((e - t * 200) / 67)); return { name: RANKS[t] + (top ? '' : ' ' + ['I', 'II', 'III'][d]), pct: top ? 100 : Math.min(100, (e - t * 200 - d * 67) / 67 * 100) }; };
+// huit rangs, chacun en trois paliers (I à III) de quatre divisions, comme sur console
+const ROMAN = ['I', 'II', 'III', 'IV'];
+const rank = e => {
+  const t = clamp(Math.floor(e / 200), 0, 7);
+  if (t === 7) return { name: RANKS[7], tier: RANKS[7], div: 0, pct: 100 };
+  const p = Math.min(2, Math.floor((e - t * 200) / 67)), base = t * 200 + p * 67, step = (p < 2 ? 67 : 66) / 4, d = clamp(Math.floor((e - base) / step), 0, 3), tier = `${RANKS[t]} ${ROMAN[p]}`;
+  return { name: `${tier} · Div. ${ROMAN[d]}`, tier, div: d + 1, pct: clamp((e - base - d * step) / step * 100, 0, 100) };
+};
 
 // ---------- ralenti ----------
 function record() {
