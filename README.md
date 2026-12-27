@@ -103,6 +103,10 @@ Tout cela est libre dès le début. **Preset** garde six voitures préparées : 
 
 **Défis du jour** (dans **Profil**) : trois objectifs tirés chaque jour, comme marquer trois buts ou réussir un but aérien. Chacun rapporte 150 points d'expérience la première fois. Ils avancent avec les matchs qui comptent au palmarès.
 
+## Regarder un match
+
+Dans **Régler le match**, le bouton **Regarder** lance le même match (jeu, format, niveau, stade) entre bots. Deux boutons choisissent la vue (**Télé**, **Suivi**, **Voiture**, **Dessus**) et le pilote à suivre ; à la manette ou au clavier, ce sont △ et □. Un match regardé ne compte ni au palmarès, ni pour l'expérience ou les trophées.
+
 ## À deux sur le même écran
 
 Dans **Régler le match**, la ligne **Écran partagé** propose **2, même équipe** ou **2, face à face** (des bots complètent les équipes ; à l'Éjection, chacun joue pour soi). L'écran est coupé en deux, en haut et en bas ou côte à côte (**Découpage** ; en « Auto », côte à côte seulement sur un écran très large), et chacun a sa caméra, sa jauge de boost, sa flèche vers le ballon, ses pouvoirs et ses messages.

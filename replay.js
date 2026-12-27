@@ -138,7 +138,7 @@ function viewHud() {
 function viewCamera(dt) {
   const tall = cam.aspect < 1, b = ball.p, k = camSnap ? 1 : 1 - Math.exp(-4.5 * dt);
   // la barre de lecture cache le bas : on remonte l'image de la moitié de sa hauteur
-  const view = document.getElementById('view').getBoundingClientRect(), under = clamp(view.bottom - document.getElementById('vBar').getBoundingClientRect().top, 0, view.height * 0.5);
+  const view = document.getElementById('view').getBoundingClientRect(), under = document.getElementById('viewer').hidden ? 0 : clamp(view.bottom - document.getElementById('vBar').getBoundingClientRect().top, 0, view.height * 0.5);
   if (under > 1) cam.setViewOffset(view.width, view.height, 0, under / 2, view.width, view.height); else if (cam.view?.enabled) cam.clearViewOffset();
   cam.up.set(0, 1, 0);
   // direction de jeu du ballon, adoucie, pour la vue « suivi » : la caméra reste derrière lui

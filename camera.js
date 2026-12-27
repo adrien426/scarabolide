@@ -59,6 +59,12 @@ function chase(dt, c, focus) {
 
 function camera(dt) {
   if (G.viewing) return viewCamera(dt);
+  // match regardé : les caméras du revoir, sauf pendant la présentation et le ralenti
+  if (G.watch && (G.phase === 'play' || G.phase === 'goal' || G.phase === 'count' && !(G.intro > 0))) {
+    if (cam.view?.enabled) cam.clearViewOffset();
+    if (AR.pit && VIEW.cam === 'voiture' && G.cars[VIEW.who]?.dead > 0) watchWho();
+    return viewCamera(dt);
+  }
   const tall = cam.aspect < 1;
   cam.up.set(0, 1, 0);
   if (G.phase === 'menu' || G.phase === 'end') {

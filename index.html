@@ -45,6 +45,7 @@
     <div id="power" hidden><i></i><b></b></div>
     <div id="gauge"><b id="gv">33</b><span>boost</span></div>
     <div id="tools"><button id="bKeep" hidden>Garder<br>ce tir</button><button id="bReset" hidden>Ballon</button><button id="bPause" aria-label="Pause"><i></i><i></i></button></div>
+    <div id="watchBar" hidden><button id="wCam"></button><button id="wWho"></button></div>
   </div>
 </main>
 
@@ -78,7 +79,7 @@
   </div>
 </section>
 
-<section class="screen" id="match" hidden><div class="panel"><h2>Match</h2><div id="setup"></div><div class="foot"><button class="go" id="play2">Lancer le match</button><button data-back data-to="home">Retour</button></div></div></section>
+<section class="screen" id="match" hidden><div class="panel"><h2>Match</h2><div id="setup"></div><div class="foot"><button class="go" id="play2">Lancer le match</button><button id="spectate" title="Regarder un match entre bots">Regarder</button><button data-back data-to="home">Retour</button></div></div></section>
 
 <section class="screen" id="online" hidden><div class="panel"><h2>En ligne</h2>
   <label class="field">Ton pseudo<input id="netName" maxlength="14" autocomplete="nickname" placeholder="Pseudo"></label>

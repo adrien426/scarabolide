@@ -39,6 +39,11 @@ a{color:#8fd9ec}
 
 /* manette tactile : chaque commande à la place qu'elle a sur une vraie manette */
 [data-device=touch] #bPause,[data-device=touch] #bReset{display:none}
+/* match regardé : deux boutons pour choisir la vue, pas de jauge ni de manette */
+#watchBar{position:absolute;left:50%;bottom:calc(14px + var(--sb));transform:translateX(-50%);display:flex;gap:10px;pointer-events:auto;z-index:6;white-space:nowrap}
+#watchBar button{background:rgb(12 19 29/.8);min-width:132px}
+body.watching #gauge,body.watching #power{display:none}
+body.watching[data-device=touch] #bPause{display:flex}
 #pad{position:fixed;inset:calc(60px + var(--st)) 0 0 0;touch-action:none;z-index:4;--shy:calc(var(--h2) + var(--h1) + 12px);--fb:max(6px + var(--sb),min(18vmin,100% - var(--shy) - var(--f) * 2.9))}
 body:not([data-device=touch]) #pad{display:none}
 #pad>*{position:absolute;opacity:var(--po,1)}
@@ -233,6 +238,8 @@ body:not([data-device=touch]) #fpsv{top:auto;bottom:4px}
 .heats{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:10px 0 4px}.heats figure{margin:0;text-align:center;font-size:13px;color:var(--mut)}.heat{display:block;margin:0 auto 4px}
 .foot{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;align-items:stretch;margin-top:8px;background:rgb(12 19 29/.97);box-shadow:0 0 0 7px rgb(12 19 29/.97)}
 .foot .go{flex:1;margin:0;font-size:24px}.foot>button:not(.go){flex:none}
+/* trois boutons sous le match : « Lancer » garde sa ligne entière si la place manque */
+#match .foot{flex-wrap:wrap}#match .foot .go{flex:100 1 170px;white-space:nowrap;padding:0 8px}#match .foot>button:not(.go){flex:1 0 auto;padding:8px 11px}
 /* la barre collée en bas ne doit pas recouvrir le choix que la manette ou le clavier vient d'amener à l'écran */
 .panel{scroll-padding-bottom:78px}.foot>*,.panel>[data-back]{scroll-margin-bottom:-78px}
 #pause .foot{flex-direction:column;gap:6px}#pause .foot .go{flex:none}
