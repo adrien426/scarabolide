@@ -221,6 +221,8 @@ Au doigt, les commandes sont placées comme sur une vraie manette : L2 et R2 aux
 - Des boutons de tonneau en plus, près du pouce, s'activent dans Réglages.
 - Le moteur et les chocs ont des harmoniques qu'un petit haut-parleur de téléphone rend aussi.
 - Les vibrations suivent les frappes, les buts et les démolitions (téléphone Android et manette branchée).
+- Dans les menus, la croix ou le stick suit la disposition à l’écran ; gauche et droite règlent les curseurs et les listes ; L1 et R1 changent d’onglet au Garage ; ✕ choisit, ○ revient en arrière (Échap au clavier).
+- Une manette débranchée en plein match met la pause.
 
 ## Sur téléphone
 
