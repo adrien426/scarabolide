@@ -41,9 +41,20 @@ Les formats vont du 1 contre 1 au 4 contre 4. Les terrains du basket, du hockey,
 
 La ligne **Variante** change les règles des jeux à ballon : Ballon de plage, Boulets de canon, Clair de lune, Démons de vitesse, Balle folle, Ballon fantôme ou Avec pouvoirs.
 
-## Sept voitures
+## Vingt et une voitures
 
-**Cétoine**, **Carabe**, **Frelon**, **Mante**, **Lucane**, **Dytique** et **Capricorne**, une compacte de rallye au toit carré. Elles ont les mêmes performances ; seule la boîte de collision change, sauf entre la Cétoine et la Capricorne qui partagent le même gabarit. Chacune a son bruit de moteur.
+Toutes les carrosseries sont des créations originales, avec des noms d’insectes. Elles ont les mêmes performances : seule la boîte de collision change, d’un gabarit à l’autre. Les six gabarits reprennent les dimensions des boîtes de collision de référence du genre.
+
+| Gabarit | Voitures | Boîte (longueur × largeur × hauteur) | Pour qui |
+| --- | --- | --- | --- |
+| **Équilibré** | Cétoine, Capricorne, Cicindèle, Taon, Bupreste, Gendarme | 3,69 × 2,63 × 1,13 m | le passe-partout |
+| **Allongé** | Carabe, Machaon, Sphinx, Monarque | 4,00 × 2,60 × 0,98 m | long et plat, tirs puissants |
+| **Fuselé** | Frelon, Æschne, Agrion | 4,11 × 2,52 × 0,95 m | long et fin, fait pour le duel |
+| **Hybride** | Mante, Sirex | 3,97 × 2,57 × 1,07 m | entre l’équilibré et l’allongé |
+| **Extra-plat** | Dytique, Nèpe, Perce-oreille | 4,03 × 2,65 × 0,92 m | le plus bas, frappes tendues |
+| **Haut** | Lucane, Bousier, Goliath | 3,77 × 2,40 × 1,30 m | le plus haut, fort au but et dans les airs |
+
+On y trouve des coupés, des compactes, un buggy, un hot rod, une voiture de police, une muscle car, une grande routière à ailerons, une monoplace, un dragster, une camionnette, un camion à roues géantes… Chaque voiture a son bruit de moteur et peut recevoir toutes les livrées, couleurs, jantes et accessoires. Les bots en changent d’un match à l’autre.
 
 ## Quatre niveaux de bots
 
@@ -65,7 +76,7 @@ Chaque match rapporte de l'expérience (buts, passes, arrêts, victoire). Les ni
 - six accessoires de toit (antennes, fanion, marguerite, hélice, auréole, couronne) ;
 - cinq explosions de but (éclats, pollen, essaim, ondes, artifice).
 
-La carrosserie, la livrée, les couleurs, les jantes et la finition sont libres dès le début. En ligne, les amis voient ta voiture avec ses accessoires.
+Les 21 voitures sont rangées par gabarit, avec leur photo. Elles sont toutes libres dès le début, comme la livrée, les couleurs, les jantes et la finition. En ligne, les amis voient ta voiture avec ses accessoires.
 
 **Défis du jour** (dans **Profil**) : trois objectifs tirés chaque jour, comme marquer trois buts ou réussir un but aérien. Chacun rapporte 150 points d'expérience la première fois. Ils avancent avec les matchs qui comptent au palmarès.
 
@@ -210,7 +221,8 @@ Dans une application Blazor, copier `index.html`, `style.css` et les fichiers `.
 | `modes.js` | Règles des modes Pouvoirs, Alvéoles, Chercheur et Aiguillon, sans dépendance au rendu |
 | `eject.js` | Règles du mode Éjection : plateforme, charge, manches |
 | `bots.js` | Adversaires et coéquipiers ; la table `LEVELS` règle la difficulté |
-| `cars.js` | Les sept voitures : carrosserie, peinture, jantes, animation |
+| `cars.js` | La fabrique des voitures (carrosserie, peinture, jantes, animation) et les sept premières |
+| `flotte.js` | Les quatorze autres voitures du garage |
 | `world.js` | Les cinq stades : ciel, météo, orage, montagnes, public, pelouse, filets, éclairage |
 | `ambiance.js` | Drapeaux, photographes, caméra sur câbles, confettis et feu d’artifice |
 | `fx.js` | Particules, traînées, explosions, post-traitement |

@@ -117,7 +117,7 @@ const SPECS = {
     yd: [[-1, 0.9], [-0.6, 0.93], [0, 0.88], [0.4, 0.84], [0.8, 0.77], [1, 0.68]],
     yt: [[-1, 0.92], [-0.6, 0.965], [-0.1, 0.85], [0.3, 0.84], [0.62, 0.925], [0.88, 0.8], [1, 0.7]],
     cab: { z0: -1.86, z1: 0.62, yr: [[-1.86, 0.88], [-1.62, 1.12], [-1.2, 1.235], [-0.5, 1.3], [-0.12, 1.29], [0.1, 1.22], [0.62, 0.82]], bw: [[-1.86, 0.7], [-1.2, 0.78], [-0.3, 0.8], [0.62, 0.72]], tw: 0.6, crown: 0.05, h: 0.42, zW: 0.0, zB: -1.5, zC: -1.36, zP: -0.52, zQ: 0.2, bow: 0.12 },
-    door: [-0.56, 0.36], hood: 0.35
+    door: [-0.56, 0.36], hood: 0.35, flap: 1.3
   },
   lucane: {
     L: 3.56, zf: 1.1, zr: -1.08, wr: 0.49, sill: 0.3, tuck: 0.04, flare: 0.07, rs: 0.11, dish: 0.5, rn: 0.2, rr: 0.12, bowF: 0.14, bowR: 0.03,
@@ -125,7 +125,7 @@ const SPECS = {
     yd: [[-1, 1.02], [-0.3, 1.02], [0.2, 1.02], [0.5, 1.0], [0.85, 0.93], [1, 0.84]],
     yt: [[-1, 1.05], [-0.6, 1.07], [-0.1, 1.0], [0.3, 1.0], [0.62, 1.06], [0.88, 0.96], [1, 0.85]],
     cab: { z0: -0.36, z1: 0.92, yr: [[-0.36, 1.0], [-0.3, 1.42], [-0.16, 1.49], [0.12, 1.5], [0.4, 1.46], [0.92, 0.97]], bw: [[-0.36, 0.8], [0.2, 0.83], [0.92, 0.78]], tw: 0.68, crown: 0.05, h: 0.46, zW: 0.38, zB: -0.27, zC: -0.2, zP: -9, zQ: 0.52, bow: 0.1 },
-    door: [-0.24, 0.62], hood: 0.72
+    door: [-0.24, 0.62], hood: 0.72, flap: 1.18, arch: 0.045
   },
   dytique: {
     L: 3.9, zf: 1.2, zr: -1.18, wr: 0.42, sill: 0.15, tuck: 0.05, flare: 0.09, rs: 0.2, dish: 0.75, rn: 0.45, rr: 0.2, bowF: 0.32, bowR: 0.08,
@@ -133,7 +133,7 @@ const SPECS = {
     yd: [[-1, 0.7], [-0.6, 0.7], [-0.1, 0.61], [0.3, 0.54], [0.65, 0.46], [1, 0.32]],
     yt: [[-1, 0.72], [-0.6, 0.86], [-0.2, 0.65], [0.15, 0.59], [0.6, 0.83], [0.85, 0.64], [1, 0.36]],
     cab: { z0: -1.2, z1: 0.9, yr: [[-1.2, 0.68], [-0.7, 0.9], [-0.25, 1.0], [0.08, 0.98], [0.42, 0.85], [0.9, 0.49]], bw: [[-1.2, 0.34], [-0.6, 0.57], [0.0, 0.61], [0.9, 0.4]], tw: 0.38, crown: 0.08, h: 0.36, zW: 9, zB: -0.55, zC: -0.55, zP: -0.15, zQ: 9, bow: 0.16, bubble: true, solidRear: true },
-    door: [-0.35, 0.45], hood: 0.55
+    door: [-0.35, 0.45], hood: 0.55, flap: -0.82
   },
   capricorne: {
     L: 3.42, zf: 1.06, zr: -1.06, wr: 0.45, sill: 0.24, tuck: 0.04, flare: 0.08, rs: 0.1, dish: 0.4, rn: 0.16, rr: 0.09, bowF: 0.08, bowR: 0.02,
@@ -141,21 +141,26 @@ const SPECS = {
     yd: [[-1, 0.96], [-0.5, 0.97], [0.1, 0.96], [0.5, 0.92], [0.85, 0.87], [1, 0.79]],
     yt: [[-1, 0.98], [-0.62, 1.02], [-0.2, 0.95], [0.2, 0.94], [0.6, 1.01], [0.85, 0.93], [1, 0.83]],
     cab: { z0: -1.68, z1: 0.76, yr: [[-1.68, 1.02], [-1.63, 1.3], [-1.52, 1.45], [-1.2, 1.49], [-0.5, 1.5], [-0.05, 1.48], [0.16, 1.41], [0.76, 0.94]], bw: [[-1.68, 0.83], [-1.0, 0.86], [0.2, 0.86], [0.76, 0.76]], tw: 0.71, crown: 0.035, h: 0.5, zW: 0.14, zB: -1.5, zC: -1.24, zP: -0.46, zQ: 0.18, bow: 0.06 },
-    door: [-0.44, 0.34], hood: 0.62
+    door: [-0.44, 0.34], hood: 0.62, roofAt: { top: [0, 1.52, -0.55], back: [0, 1.595, -1.52] }
   }
 };
 
 class Shape {
   constructor(id) {
-    const c = Object.assign(this, SPECS[id]); this.id = id; this.H = c.L / 2; this.Ra = c.wr * 1.13;
+    const c = Object.assign(this, SPECS[id]); this.id = id; this.H = c.L / 2; this.Ra = c.wr * 1.13; this.wrf = c.wrf || c.wr; this.RaF = this.wrf * 1.13;
     for (const k of ['hw', 'yd', 'yt']) this[k] = curve(SPECS[id][k]);
     const b = SPECS[id].cab; this.cab = { ...b, yr: curve(b.yr), bw: curve(b.bw) };
   }
+  // les deux essieux : position, rayon de la roue, rayon de l'arche, et voie imposée si les roues sortent de la coque
+  axles() { return [[this.zf, this.wrf, this.RaF, this.trackF], [this.zr, this.wr, this.Ra, this.trackR]]; }
+  // largeur d'une roue et distance de son centre à l'axe de la voiture
+  wheelW(front) { return (front ? this.wwf : null) || this.ww || 0.34; }
+  wheelX(front) { return (front ? this.trackF : this.trackR) || this.body(front ? this.zf : this.zr, 1, true).hw - 0.165 - (this.wheelW(front) - 0.34) / 2; }
   // point de carrosserie : s = 0 au centre du capot, ±0,5 arête d'aile, ±1 bas de caisse
   body(z, s, raw) {
     const c = this, H = c.H, t = z / H, a = Math.abs(s);
     let hw = c.hw(t), yd = c.yd(t), yt = c.yt(t), yb = c.sill, am = 0;
-    for (const zw of [c.zf, c.zr]) { const d = Math.abs(z - zw); if (d <= c.Ra + 1e-5) yb = Math.max(yb, c.wr + Math.sqrt(Math.max(0, c.Ra * c.Ra - d * d))); am = Math.max(am, 1 - smooth(1, 1.45, d / c.Ra)); }
+    for (const [zw, r, Ra, open] of c.axles()) { if (open) continue; const d = Math.abs(z - zw); if (d <= Ra + 1e-5) yb = Math.max(yb, r + Math.sqrt(Math.max(0, Ra * Ra - d * d))); am = Math.max(am, 1 - smooth(1, 1.45, d / Ra)); }
     hw += c.flare * am;
     const e = Math.max(clamp((z - H + c.rn) / c.rn, 0, 1), clamp((-z - H + c.rr) / c.rr, 0, 1)), q = 1 - Math.sqrt(1 - (e * 0.94) ** 2), cy = (yt + c.sill) / 2;
     hw *= 1 - q * 0.13; yd = lerp(yd, cy, q * 0.42); yt = lerp(yt, cy, q * 0.42); yb = lerp(yb, cy, q * 0.22);
@@ -186,19 +191,20 @@ function underbody(K, c) {
   const turned = (g, from, to) => g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new Q4().setFromUnitVectors(from, to)));
   const rod = (key, a, b, r, seg = 7) => { const A = new V3(...a), d = new V3(...b).sub(A), len = d.length(), m = A.addScaledVector(d.normalize(), len / 2); K.geo(key, turned(new THREE.CylinderGeometry(r, r, len, seg), up, d), m.x, m.y, m.z); };
   // longerons, traverses et plaques de protection
-  for (const s of [1, -1]) rod('frame', [s * 0.27, y - 0.025, -H + 0.3], [s * 0.27, y - 0.025, H - 0.42], 0.034, 6);
-  for (const z of [c.zr + 0.27, 0, c.zf - 0.27]) K.box('frame', 0, y - 0.018, z, 0.6, 0.035, 0.08);
+  const fx = c.frameX || 0.27;
+  for (const s of [1, -1]) rod('frame', [s * fx, y - 0.025, -H + 0.3], [s * fx, y - 0.025, H - 0.42], 0.034, 6);
+  for (const z of [c.zr + 0.27, 0, c.zf - 0.27]) K.box('frame', 0, y - 0.018, z, fx * 2 + 0.06, 0.035, 0.08);
   for (const [z, l] of [[0.34, 0.5], [-0.34, 0.5]]) { K.box('plate', 0, y - 0.006, z, 0.44, 0.012, l); for (let k = -1; k <= 1; k++) K.box('dark', 0, y - 0.014, z + k * 0.12, 0.3, 0.006, 0.035); }
   K.geo('accent', new THREE.RingGeometry(0.07, 0.115, 6), 0, y - 0.038, 0, Math.PI / 2);
   K.geo('metal', new THREE.CircleGeometry(0.052, 6), 0, y - 0.037, 0, Math.PI / 2);
   // transmission : arbre central et ponts
   rod('metal', [0, y - 0.04, c.zr], [0, y - 0.04, c.zf], 0.028);
-  for (const zw of [c.zf, c.zr]) {
+  for (const front of [true, false]) {
+    const zw = front ? c.zf : c.zr, r = front ? c.wrf : c.wr, xw = c.wheelX(front); // axe de la roue
     K.geo('frame', new THREE.SphereGeometry(0.085, 8, 6), 0, y - 0.005, zw);
-    const hw = c.body(zw, 1, true).hw, xw = hw - 0.165, xi = hw * 0.56; // axe de la roue et paroi du passage de roue
     for (const s of [1, -1]) {
-      rod('metal', [s * 0.06, y, zw], [s * (xw - 0.12), c.wr, zw], 0.027);
-      for (const dz of [-0.17, 0.17]) rod('frame', [s * 0.27, y - 0.02, zw + dz], [s * (xw - 0.15), y + 0.05, zw], 0.02, 6);
+      rod('metal', [s * 0.06, y, zw], [s * (xw - 0.12), r, zw], 0.027);
+      for (const dz of [-0.17, 0.17]) rod('frame', [s * fx, y - 0.02, zw + dz], [s * (xw - 0.15), y + 0.05, zw], 0.02, 6);
     }
     // ressorts couchés sous le plancher, à la couleur d'accent, avec leur basculeur
     const za = zw - Math.sign(zw) * 0.15;
@@ -214,13 +220,13 @@ function underbody(K, c) {
   for (const s of [1, -1]) { rod('metal', [s * 0.15, y - 0.045, -0.3], [s * 0.15, y - 0.045, -H + 0.02], 0.042, 9); rod('dark', [s * 0.15, y - 0.045, -H + 0.025], [s * 0.15, y - 0.045, -H + 0.005], 0.03, 9); }
   K.box('frame', 0, y - 0.04, -0.5, 0.36, 0.07, 0.3);
   for (const x of [-0.4, -0.02, 0.02, 0.4]) K.box('carbon', x, y - 0.035, -H + 0.2, 0.018, 0.07, 0.34);
-  K.box('carbon', 0, y - 0.012, H - 0.34, 0.9, 0.016, 0.24);
+  K.box('carbon', 0, y - 0.012, H - 0.34, c.splitW || 0.9, 0.016, 0.24);
 }
 function buildBody(id) {
   const c = new Shape(id), K = new Kit(), H = c.H, up = p => [p[0] * 0.8, p[1] - 0.45, 0];
   // coque
   let Z = []; for (let i = 0; i <= 30; i++) Z.push(lerp(-H, H, i / 30));
-  for (const zw of [c.zf, c.zr]) { Z = Z.filter(z => Math.abs(Math.abs(z - zw) - c.Ra) > 0.03); for (let i = 0; i <= 14; i++) Z.push(zw - c.Ra * Math.cos(i / 14 * Math.PI)); Z.push(zw - c.Ra - 0.006, zw + c.Ra + 0.006); }
+  for (const [zw, , Ra, open] of c.axles()) { if (open) continue; Z = Z.filter(z => Math.abs(Math.abs(z - zw) - Ra) > 0.03); for (let i = 0; i <= 14; i++) Z.push(zw - Ra * Math.cos(i / 14 * Math.PI)); Z.push(zw - Ra - 0.006, zw + Ra + 0.006); }
   for (let i = 1; i < 8; i++) { const a = Math.sin(i / 8 * Math.PI / 2); Z.push(H - c.rn + c.rn * a, -H + c.rr - c.rr * a); }
   Z = uniq(Z, 0.004);
   const S = mirror(S_BODY);
@@ -234,7 +240,7 @@ function buildBody(id) {
   const b = c.cab; let R = []; for (let i = 0; i <= 26; i++) R.push(lerp(b.z0, b.z1, i / 26));
   for (const v of [b.zW, b.zB, b.zC, b.zP - 0.04, b.zP + 0.04, b.zQ]) if (v > b.z0 && v < b.z1) { R = R.filter(z => Math.abs(z - v) > 0.035); R.push(v); }
   R = uniq(R, 0.004); const T = mirror(S_ROOF);
-  K.grid((i, j) => {
+  if (!b.open) K.grid((i, j) => {
     const z = (R[i] + R[i + 1]) / 2, a = Math.abs(T[j] + T[j + 1]) / 2;
     if (b.bubble) return z < b.zB ? 'paint' : Math.abs(z - b.zP) < 0.04 ? 'dark' : a > 0.9 ? 'dark' : 'glass';
     if (b.spine && z < b.zB && a < b.spine) return 'paint';
@@ -251,7 +257,7 @@ function buildBody(id) {
     K.geo('tailglass', new THREE.SphereGeometry(0.116, 16, 8, Math.PI / 2 - 0.95, 1.9, 1.22, 0.62), sx, head, zd - 0.05);
     K.box('dark', 0, yf + 0.01, b.z1 - 0.46, b.bw(b.z1 - 0.46) * 1.05, 0.08, 0.2, -0.2);
     K.geo('rubber', new THREE.TorusGeometry(0.085, 0.017, 8, 20), sx, yf + 0.17, Math.min(zd + 0.3, b.z1 - 0.42), -0.4);
-    if (!b.bubble) for (const [s0, s1] of [[-0.62, -0.16], [0.02, 0.48]]) { const a = c.roof(b.z1 - 0.06, s0), d = c.roof(b.z1 - 0.2, s1); K.tube('dark', [[a[0], a[1] + 0.012, a[2]], [d[0], d[1] + 0.016, d[2]]], 0.009, 5, 8); }
+    if (!b.bubble && !b.open) for (const [s0, s1] of [[-0.62, -0.16], [0.02, 0.48]]) { const a = c.roof(b.z1 - 0.06, s0), d = c.roof(b.z1 - 0.2, s1); K.tube('dark', [[a[0], a[1] + 0.012, a[2]], [d[0], d[1] + 0.016, d[2]]], 0.009, 5, 8); }
   }
 
   // --- outils de détail, plaqués sur la carrosserie ---
@@ -277,11 +283,15 @@ function buildBody(id) {
   const nozzle = (x, y, r, len = 0.22) => { const pr = [[r * 0.72, 0], [r * 0.95, -len * 0.4], [r, -len], [r * 0.88, -len], [r * 0.7, -len * 0.3], [0.001, -len * 0.25]].map(p => new THREE.Vector2(p[0], p[1])); K.geo('metal', new THREE.LatheGeometry(pr, 18), x, y, -H - 0.02, Math.PI / 2); K.geo('glow', new THREE.CircleGeometry(r * 0.68, 18), x, y, -H - len * 0.32, 0, Math.PI); };
   const mirrorPod = (z, x, y) => K.sym(m => { const g = new THREE.SphereGeometry(1, 12, 8); g.scale(0.1, 0.055, 0.075); K.geo('paint', g, m * x, y, z); K.box('dark', m * (x - 0.09), y - 0.035, z, 0.14, 0.02, 0.035, 0, 0, m * 0.3); K.geo('glass', new THREE.CircleGeometry(0.05, 12), m * x, y, z - 0.076, 0, Math.PI); });
   // joncs de passage de roue et bas de caisse
-  for (const zw of [c.zf, c.zr]) K.sym(m => { const pts = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI, p = c.body(zw - c.Ra * Math.cos(a) * 0.999, m); pts.push([p[0] + m * 0.004, p[1], p[2]]); } K.tube(c.clad || 'dark', pts, id === 'lucane' ? 0.045 : 0.018, 6, 30); });
-  K.sym(m => { const za = c.zr + c.Ra + 0.03, zb = c.zf - c.Ra - 0.03; K.grid('carbon', 10, 3, (i, j) => { const z = lerp(za, zb, i / 10), e = c.body(z, m); return [[e[0] - m * 0.1, c.sill + 0.03, z], [e[0] + m * 0.045, c.sill + 0.02, z], [e[0] + m * 0.055, c.sill - 0.03, z], [e[0] - m * 0.1, c.sill - 0.05, z]][j]; }, p => [m, 0, 0]); });
+  for (const [zw, , Ra, open] of c.axles()) if (!open) K.sym(m => { const pts = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI, p = c.body(zw - Ra * Math.cos(a) * 0.999, m); pts.push([p[0] + m * 0.004, p[1], p[2]]); } K.tube(c.clad || 'dark', pts, c.arch || 0.018, 6, 30); });
+  K.sym(m => { const za = c.zr + c.Ra + 0.03, zb = c.zf - c.RaF - 0.03; K.grid('carbon', 10, 3, (i, j) => { const z = lerp(za, zb, i / 10), e = c.body(z, m); return [[e[0] - m * 0.1, c.sill + 0.03, z], [e[0] + m * 0.045, c.sill + 0.02, z], [e[0] + m * 0.055, c.sill - 0.03, z], [e[0] - m * 0.1, c.sill - 0.05, z]][j]; }, p => [m, 0, 0]); });
 
-  DETAILS[id]({ c, K, H, B, decal, patch, fp, blade, wing, nozzle, mirrorPod });
-  if (!b.bubble) patch('metal', c.door[0] + 0.07, c.door[0] + 0.21, 0.575, 0.603, { off: 0.018, nu: 3, nv: 1 });
+  // tige droite, garde-boue en arc au-dessus d'une roue découverte, et vitre ou jonc posé sur le flanc de l'habitacle
+  const rod = (key, a, e, r, seg = 7) => { const A = new V3(...a), d = new V3(...e).sub(A), len = d.length(); const g = new THREE.CylinderGeometry(r, r, len, seg); g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new Q4().setFromUnitVectors(new V3(0, 1, 0), d.normalize()))); const m = A.addScaledVector(d, len / 2); K.geo(key, g, m.x, m.y, m.z); };
+  const fender = (key, zw, x, yc, R, w, a0, a1) => K.sym(m => { for (const [rr, f] of [[R + 0.06, 1], [R, -1]]) K.grid(key, 16, 2, (i, j) => { const a = lerp(a0, a1, i / 16); return [m * (x - w / 2 + w * j / 2), yc + rr * Math.sin(a), zw + rr * Math.cos(a)]; }, p => [0, f * (p[1] - yc), f * (p[2] - zw)]); for (const side of [1, -1]) K.grid(side > 0 ? key : 'dark', 16, 1, (i, j) => { const a = lerp(a0, a1, i / 16), rr = R + 0.06 * j; return [m * (x + side * w / 2), yc + rr * Math.sin(a), zw + rr * Math.cos(a)]; }, () => [m * side, 0, 0]); });
+  const cabPatch = (key, z0, z1, s0, s1, off = 0.012) => K.sym(m => K.grid(key, 10, 4, (i, j) => { const R_ = (a, t) => c.roof(a, t), z = lerp(z0, z1, i / 10), t = lerp(s0, s1, j / 4) * m, p = c.roof(z, t), n = normal(R_, z, t), k = (n.x * p[0] + n.y * (p[1] - 0.9) < 0 ? -1 : 1) * off; return [p[0] + n.x * k, p[1] + n.y * k, p[2] + n.z * k, i / 10, j / 4]; }, p => [p[0], p[1] - 0.9, 0]));
+  DETAILS[id]({ c, K, H, B, decal, patch, fp, blade, wing, nozzle, mirrorPod, rod, fender, cabPatch });
+  if (!b.bubble && !b.open) patch('metal', c.door[0] + 0.07, c.door[0] + 0.21, 0.575, 0.603, { off: 0.018, nu: 3, nv: 1 });
   return { kit: K, shape: c, normal };
 }
 
@@ -402,10 +412,11 @@ const DETAILS = {
 
 // ---------- jantes ----------
 const RIMS = { cinq: '5 branches', turbine: 'Turbine', multi: 'Multibranche' };
-function buildWheel(style, r, w) {
+function buildWheel(style, r, w, wall) {
   const K = new Kit(), rot = g => { g.rotateZ(-Math.PI / 2); return g; }, L = (key, pts, n = 28) => K.geo(key, rot(new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0] * r, p[1] * w)), n)));
   L('rubber', [[0.68, -0.4], [0.72, -0.5], [0.9, -0.5], [0.965, -0.44], [0.99, -0.34], [1, -0.25], [0.962, -0.22], [0.962, -0.17], [1, -0.14], [1, -0.04], [0.962, -0.02], [0.962, 0.02], [1, 0.04], [1, 0.14], [0.962, 0.17], [0.962, 0.22], [1, 0.25], [0.99, 0.34], [0.965, 0.44], [0.9, 0.5], [0.72, 0.5], [0.68, 0.4]], 40);
   for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832 + 0.31; K.geo('metal', rot(new THREE.CylinderGeometry(r * 0.032, r * 0.032, 0.03, 6)), w * 0.42, Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2); }
+  if (wall) L('white', [[0.855, 0.506], [0.745, 0.506]]);
   L('rim', [[0.7, 0.44], [0.685, 0.47], [0.66, 0.44], [0.63, 0.3], [0.62, -0.3], [0.68, -0.42]]);
   L('metal', [[0.001, -0.02], [0.52, -0.02], [0.52, 0.04], [0.001, 0.04]], 24); L('rim', [[0.001, 0.4], [0.09, 0.4], [0.13, 0.34], [0.15, 0.1], [0.001, 0.1]], 14); L('accent', [[0.001, 0.42], [0.055, 0.42], [0.06, 0.39]], 10);
   const spoke = (a, wi, wo, tw, th) => {
@@ -467,8 +478,8 @@ function sharedMats() {
     trim, mesh: S({ map: mesh, roughness: 0.45, metalness: 0.5 }), lights: new THREE.MeshBasicMaterial({ vertexColors: true }), glow: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.1, 0.25) })
   });
 }
-const TONES = { tailglass: [lin(0x0b0c10), 0.3, 0.08], dark: [lin(0x17181b), 0.1, 0.62], rubber: [lin(0x141416), 0, 0.92], carbon: [lin(0x131418), 0.4, 0.3], metal: [lin(0xb9bdc4), 1, 0.28], frame: [lin(0x8d95a3), 0.75, 0.4], plate: [lin(0x3c414c), 0.55, 0.46] };
-const LAMPS = { led: [new THREE.Color(5, 5.2, 5.6), 0, 1], tail: [new THREE.Color(2.6, 0.015, 0.02), 0, 1] };
+const TONES = { tailglass: [lin(0x0b0c10), 0.3, 0.08], dark: [lin(0x17181b), 0.1, 0.62], rubber: [lin(0x141416), 0, 0.92], carbon: [lin(0x131418), 0.4, 0.3], metal: [lin(0xb9bdc4), 1, 0.28], frame: [lin(0x8d95a3), 0.75, 0.4], plate: [lin(0x3c414c), 0.55, 0.46], white: [lin(0xf2efe6), 0, 0.7] };
+const LAMPS = { led: [new THREE.Color(5, 5.2, 5.6), 0, 1], tail: [new THREE.Color(2.6, 0.015, 0.02), 0, 1], blue: [new THREE.Color(0.08, 0.5, 4.4), 0, 1] };
 const caliperGeo = r => { const s = new THREE.Shape(); s.absarc(0, 0, r * 0.54, -0.42, 0.42, false); s.absarc(0, 0, r * 0.36, 0.42, -0.42, true); const g = new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: false, curveSegments: 6 }); g.translate(0, 0, -0.03); g.rotateY(Math.PI / 2); return g; };
 const BODY_CACHE = {}, WHEEL_CACHE = {}, HULLS = {};
 // Les coques (une par carrosserie, jante et couleur) sont gardées en nombre limité : au-delà, les moins récemment
@@ -477,10 +488,12 @@ let hullTick = 0;
 function trimHulls(keep = 14) {
   const keys = Object.keys(HULLS); if (keys.length <= keep) return;
   for (const k of keys.sort((a, b) => HULLS[a].used - HULLS[b].used).slice(0, keys.length - keep)) {
-    for (const o of [HULLS[k].hull, HULLS[k].wheel, HULLS[k].cal]) o.traverse(m => m.geometry?.dispose());
+    for (const o of [HULLS[k].hull, ...HULLS[k].wheels, ...HULLS[k].cals]) o.traverse(m => m.geometry?.dispose());
     delete HULLS[k];
   }
 }
+// tuyères des flammes de nitro : [x, y, rayon] pour chaque voiture
+const JETS = { cetoine: [[0.13, 0.36, 0.1], [-0.13, 0.36, 0.1]], carabe: [[0, 0.46, 0.15], [0.33, 0.44, 0.08], [-0.33, 0.44, 0.08]], frelon: [[0, 0.4, 0.17]], mante: [[0.4, 0.33, 0.12], [-0.4, 0.33, 0.12]], lucane: [[0.3, 0.46, 0.12], [-0.3, 0.46, 0.12]], dytique: [[0.36, 0.38, 0.11], [-0.36, 0.38, 0.11]], capricorne: [[0.45, 0.4, 0.11], [-0.45, 0.4, 0.11]] };
 // ---------- feux : halos de stop et de recul ; la nuit, veilleuses, phares et leur tache au sol ----------
 const LIGHT = { night: false, geo: {}, tex: {} };
 const LAMP_AT = { // r : demi-écart et hauteur des feux arrière ; f : position (z) et tour de section (s) des phares sur la coque, ou front : sur la face avant
@@ -535,29 +548,31 @@ function carMesh(type, team, look = {}) {
   // coque et roue : géométrie partagée entre les voitures identiques
   let P = HULLS[key];
   if (!P) {
-    const wk = rim + c.wr, W = WHEEL_CACHE[wk] || (WHEEL_CACHE[wk] = buildWheel(rim, c.wr, 0.34)), K = new Kit(); for (const k in B.kit.bag) { const b = B.kit.bag[k]; K.bag[k] = { p: b.p.slice(), n: b.n.slice(), u: b.u.slice(), i: b.i.slice() }; }
-    const cal = caliperGeo(c.wr); for (const s of [1, -1]) K.geo('accent', cal, s * (c.body(c.zr, 1, true).hw - 0.165), c.wr, c.zr);
-    if (c.spare) { const e = new THREE.Euler(0, 0, Math.PI / 2); for (const k in W.bag) { const b = W.bag[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setIndex(b.i); g.scale(0.94, 0.94, 0.94); K.geo(k, g, ...c.spare, e.x, e.y, e.z); } }
-    P = HULLS[key] = { hull: K.fuse('trim', T).fuse('lights', LAMPS).build(M), wheel: W.fuse('trim', T).build(M).children[0], cal: (() => { const k = new Kit(); k.geo('accent', cal); return k.fuse('trim', T).build(M, false).children[0]; })() };
+    const K = new Kit(); for (const k in B.kit.bag) { const b = B.kit.bag[k]; K.bag[k] = { p: b.p.slice(), n: b.n.slice(), u: b.u.slice(), i: b.i.slice() }; }
+    const axle = [true, false].map(front => { const r = front ? c.wrf : c.wr, w = c.wheelW(front), wk = [rim, r, w, !!c.wall].join(); return { r, W: WHEEL_CACHE[wk] || (WHEEL_CACHE[wk] = buildWheel(rim, r, w, c.wall)), cal: caliperGeo(r) }; });
+    for (const s of [1, -1]) K.geo('accent', axle[1].cal, s * c.wheelX(false), c.wr, c.zr);
+    if (c.spare) { const e = new THREE.Euler(...(c.spareRot || [0, 0, Math.PI / 2])), W = axle[1].W; for (const k in W.bag) { const b = W.bag[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3)); g.setIndex(b.i); g.scale(0.94, 0.94, 0.94); K.geo(k, g, ...c.spare, e.x, e.y, e.z); } }
+    P = HULLS[key] = { hull: K.fuse('trim', T).fuse('lights', LAMPS).build(M), wheels: axle.map(a => a.W.fuse('trim', T).build(M).children[0]), cals: axle.map(a => { const k = new Kit(); k.geo('accent', a.cal); return k.fuse('trim', T).build(M, false).children[0]; }) };
   }
   P.used = ++hullTick; trimHulls();
   // en match, seules la peinture et les pièces de la coque portent une ombre (les roues et les vitres comptent sur l'ombre
   // douce sous la voiture) : cinq dessins de moins par voiture. La voiture du menu, vue de près, garde tout.
   const hull = P.hull.clone(); hull.children.forEach(m => { m.material = M[m.name]; if (!big && m.name === 'glass') m.castShadow = false; }); body.add(hull);
   const wheels = [];
-  for (const [z, front] of [[c.zf, true], [c.zr, false]]) for (const s of [1, -1]) {
-    const p = new THREE.Group(), flip = new THREE.Group(), r = P.wheel.clone(), x = c.body(z, 1, true).hw - 0.165; if (!big) r.castShadow = false; p.position.set(s * x, c.wr, z); if (s < 0) flip.rotation.y = Math.PI;
-    flip.add(r); p.add(flip); if (front) { const k = P.cal.clone(); k.rotation.x = Math.PI; p.add(k); } G.add(p); wheels.push({ p, r, s, front, y: c.wr });
+  for (const front of [true, false]) for (const s of [1, -1]) {
+    const z = front ? c.zf : c.zr, rad = front ? c.wrf : c.wr, a = front ? 0 : 1;
+    const p = new THREE.Group(), flip = new THREE.Group(), r = P.wheels[a].clone(), x = c.wheelX(front); if (!big) r.castShadow = false; p.position.set(s * x, rad, z); if (s < 0) flip.rotation.y = Math.PI;
+    flip.add(r); p.add(flip); if (front) { const k = P.cals[0].clone(); k.rotation.x = Math.PI; p.add(k); } G.add(p); wheels.push({ p, r, s, front, y: rad, rad });
   }
   // volets actifs : deux panneaux qui s'ouvrent comme des élytres quand la voiture vole
-  const flaps = []; const z1 = type === 'lucane' ? 1.18 : type === 'mante' ? 1.3 : type === 'dytique' ? -0.82 : c.zr + 0.12, z0 = z1 - 0.42;
-  B.flaps = B.flaps || [1, -1].map(s => { const K = new Kit(), piv = c.body(z1, s * 0.36); K.grid('paint', 6, 4, (i, j) => { const z = lerp(z0, z1, i / 6), q = s * lerp(0.27, 0.46, j / 4), p = c.body(z, q), n = B.normal((a, b) => c.body(a, b), z, q), k = n.y < 0 ? -0.014 : 0.014; return [p[0] + n.x * k - piv[0], p[1] + n.y * k - piv[1], p[2] + n.z * k - piv[2], p[3], p[4]]; }, () => [0, 1, 0]); const g = K.build(M, false); g.position.set(piv[0], piv[1], piv[2]); return { g, s }; });
+  const flaps = []; const z1 = c.flap ?? c.zr + 0.12, z0 = z1 - 0.42;
+  B.flaps = B.flaps || (c.flap === false ? [] : [1, -1]).map(s => { const K = new Kit(), piv = c.body(z1, s * 0.36); K.grid('paint', 6, 4, (i, j) => { const z = lerp(z0, z1, i / 6), q = s * lerp(0.27, 0.46, j / 4), p = c.body(z, q), n = B.normal((a, b) => c.body(a, b), z, q), k = n.y < 0 ? -0.014 : 0.014; return [p[0] + n.x * k - piv[0], p[1] + n.y * k - piv[1], p[2] + n.z * k - piv[2], p[3], p[4]]; }, () => [0, 1, 0]); const g = K.build(M, false); g.position.set(piv[0], piv[1], piv[2]); return { g, s }; });
   for (const e of B.flaps) { const g = e.g.clone(); g.children.forEach(m => { m.material = M[m.name]; }); body.add(g); flaps.push({ g, s: e.s }); }
   // la carrosserie dessinée est mise à l'échelle de son gabarit de collision, les roues sous le centre de gravité
   G.add(body); const box = CHASSIS[type], sz = box.l / box.vis[2]; const root = new THREE.Group(); G.scale.set(box.w / box.vis[0] * 0.95, sz, sz); G.position.set(0, -REST, box.ox); root.add(G);
   // flammes
-  const jets = []; const F = { cetoine: [[0.13, 0.36, 0.1], [-0.13, 0.36, 0.1]], carabe: [[0, 0.46, 0.15], [0.33, 0.44, 0.08], [-0.33, 0.44, 0.08]], frelon: [[0, 0.4, 0.17]], mante: [[0.4, 0.33, 0.12], [-0.4, 0.33, 0.12]], lucane: [[0.3, 0.46, 0.12], [-0.3, 0.46, 0.12]], dytique: [[0.36, 0.38, 0.11], [-0.36, 0.38, 0.11]], capricorne: [[0.45, 0.4, 0.11], [-0.45, 0.4, 0.11]] }[type];
-  for (const [x, y, r] of F) {
+  const jets = [];
+  for (const [x, y, r] of JETS[type]) {
     const fire = FLAME.of(trail), j = { r, x, o: new THREE.Mesh(FLAME.geo(), fire.o), c: new THREE.Mesh(FLAME.geo(), fire.c), h: new THREE.Sprite(fire.h) };
     for (const [m, w] of [[j.o, 1.25], [j.c, 0.62]]) { m.position.set(x, y, -c.H - 0.12); m.scale.set(r * w, r * w, r * 12); }
     j.h.position.set(x, y, -c.H - 0.2); body.add(j.o, j.c, j.h); j.o.visible = j.c.visible = j.h.visible = false; jets.push(j);
@@ -598,6 +613,11 @@ const FLAME = {
     return this.s || (this.s = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, map: canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,244,225,1)'); r.addColorStop(0.22, 'rgba(255,170,60,.62)'); r.addColorStop(0.6, 'rgba(255,90,10,.14)'); r.addColorStop(1, 'rgba(255,60,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }) }));
   }
 };
+// une voiture construite juste pour sa photo ne doit pas rester en mémoire (ni chasser celles qui servent)
+function forgetCar(type, hulls, body) {
+  for (const k in HULLS) if (!hulls.has(k)) { for (const o of [HULLS[k].hull, ...HULLS[k].wheels, ...HULLS[k].cals]) o.traverse(m => m.geometry?.dispose()); delete HULLS[k]; }
+  if (!body && BODY_CACHE[type]) { for (const e of BODY_CACHE[type].flaps) e.g.traverse(m => m.geometry?.dispose()); delete BODY_CACHE[type]; }
+}
 function freeCar(g) { for (const m of g.userData.own) m.dispose(); g.userData.tex.dispose(); }
 function animCar(g, s, dt, t) {
   const u = g.userData, k = 1 - Math.exp(-9 * dt); FLAME.t.value = t;
@@ -615,7 +635,7 @@ function animCar(g, s, dt, t) {
   if (u.air && !s.air) u.sv -= clamp(-u.vn * 0.17, 0.7, 3.6);
   u.air = s.air; u.vn = s.vn ?? -8; const h_ = Math.min(dt, 1 / 30); u.sv += (-u.sy * 240 - u.sv * 14) * h_; u.sy += u.sv * h_; u.body.position.y = u.lift + u.sy;
   u.roll += s.vf * dt / 0.44;
-  for (const w of u.wheels) { w.r.rotation.x = w.s * u.roll; if (w.front) w.p.rotation.y = -s.steer * 0.42; w.p.position.y += ((s.air ? w.y - 0.07 : w.y) - w.p.position.y) * k; }
+  for (const w of u.wheels) { w.r.rotation.x = w.s * u.roll * 0.44 / w.rad; if (w.front) w.p.rotation.y = -s.steer * 0.42; w.p.position.y += ((s.air ? w.y - 0.07 : w.y) - w.p.position.y) * k; }
   // allumage : un éclat bref au moment où le nitro part
   u.kick = s.boost && !u.was ? 1 : (u.kick || 0) * Math.exp(-11 * dt); u.was = !!s.boost;
   for (const j of u.jets) {

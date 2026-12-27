@@ -165,15 +165,40 @@ function scoredSide(b, depth = 1) {
 
 // Mêmes performances pour toutes ; seule la boîte de collision change : longueur, largeur, hauteur,
 // puis décalage de son centre vers l'avant et le haut par rapport au centre de gravité.
-const chassis = (name, note, vis, box) => { const [l, w, h, ox, oy] = box.map(U); return { name, note, vis, l, w, h, ox, oy }; };
+// Six gabarits de collision : toutes les voitures d'un même gabarit touchent le ballon pareil.
+// box : longueur, largeur, hauteur, puis décalage avant et vers le haut du centre (unités d'origine).
+const GABARITS = {
+  equilibre: { name: 'Équilibré', note: 'le passe-partout', box: [118.01, 84.2, 36.16, 13.88, 20.75] },
+  allonge: { name: 'Allongé', note: 'long et plat, tirs puissants', box: [127.93, 83.28, 31.3, 9, 15.75] },
+  fusele: { name: 'Fuselé', note: 'long et fin, fait pour le duel', box: [131.49, 80.52, 30.3, 12.5, 11.75] },
+  hybride: { name: 'Hybride', note: 'entre l’équilibré et l’allongé', box: [127.02, 82.19, 34.16, 13.88, 20.75] },
+  plat: { name: 'Extra-plat', note: 'le plus bas, frappes tendues', box: [128.82, 84.67, 29.39, 9.01, 12.09] },
+  haut: { name: 'Haut', note: 'le plus haut, fort au but et dans les airs', box: [120.72, 76.71, 41.66, 11.37, 21.5] }
+};
+// vis : largeur, hauteur et longueur du modèle dessiné, pour le mettre à l'échelle de sa boîte
+const chassis = (name, note, vis, gab) => { const [l, w, h, ox, oy] = GABARITS[gab].box.map(U); return { name, note, vis, gab, l, w, h, ox, oy }; };
 const CHASSIS = {
-  cetoine: chassis('Cétoine', 'Coupé compact, le gabarit équilibré. Idéal pour débuter.', [2.04, 1.06, 3.46], [118.01, 84.2, 36.16, 13.88, 20.75]),
-  carabe: chassis('Carabe', 'Prototype d’endurance, long et plat. Tirs puissants et précis.', [2.02, 0.86, 4.02], [127.93, 83.28, 31.3, 9, 15.75]),
-  frelon: chassis('Frelon', 'Monoplace à bulle, longue, fine et basse. Redoutable en duel.', [1.98, 0.92, 3.66], [131.49, 80.52, 30.3, 12.5, 11.75]),
-  mante: chassis('Mante', 'Grand break de sport. Toit long, parfait pour dribbler.', [1.98, 0.98, 3.86], [127.02, 82.19, 34.16, 13.88, 20.75]),
-  lucane: chassis('Lucane', 'Pick-up de raid, le plus haut. Solide au but et dans les airs.', [2.1, 1.1, 3.56], [120.72, 76.71, 41.66, 11.37, 21.5]),
-  dytique: chassis('Dytique', 'Prototype ultra plat et large. Frappes tendues, dribble exigeant.', [2.14, 0.86, 3.9], [128.82, 84.67, 29.39, 9.01, 12.09]),
-  capricorne: chassis('Capricorne', 'Compacte de rallye au toit carré. Même gabarit que la Cétoine.', [2.12, 1.12, 3.42], [118.01, 84.2, 36.16, 13.88, 20.75])
+  cetoine: chassis('Cétoine', 'Coupé compact. Idéal pour débuter.', [2.04, 1.06, 3.46], 'equilibre'),
+  capricorne: chassis('Capricorne', 'Compacte de rallye au toit carré.', [2.12, 1.12, 3.42], 'equilibre'),
+  cicindele: chassis('Cicindèle', 'Petite sportive à hayon, vive.', [2.12, 1.1, 3.4], 'equilibre'),
+  taon: chassis('Taon', 'Buggy à arceaux, moteur à l’air libre.', [2.26, 1.45, 3.5], 'equilibre'),
+  bupreste: chassis('Bupreste', 'Hot rod : moteur chromé et toit surbaissé.', [2.0, 1.36, 3.7], 'equilibre'),
+  gendarme: chassis('Gendarme', 'Intercepteur à gyrophares et pare-buffle.', [2.01, 1.3, 3.56], 'equilibre'),
+  carabe: chassis('Carabe', 'Prototype d’endurance, long et plat.', [2.02, 0.86, 4.02], 'allonge'),
+  machaon: chassis('Machaon', 'Coupé musclé à long capot et prise d’air.', [2.14, 1.15, 4.0], 'allonge'),
+  sphinx: chassis('Sphinx', 'Grand tourisme effilé à poupe coupée net.', [2.12, 1.1, 4.05], 'allonge'),
+  monarque: chassis('Monarque', 'Berline des années 50, ailerons et chromes.', [2.0, 1.3, 4.1], 'allonge'),
+  frelon: chassis('Frelon', 'Monoplace à bulle, longue, fine et basse.', [1.98, 0.92, 3.66], 'fusele'),
+  aeschne: chassis('Æschne', 'Formule à roues découvertes et deux ailerons.', [2.3, 0.95, 4.1], 'fusele'),
+  agrion: chassis('Agrion', 'Dragster : nez fin et énormes roues arrière.', [2.24, 1.05, 4.3], 'fusele'),
+  mante: chassis('Mante', 'Grand break de sport, bon pour dribbler.', [1.98, 0.98, 3.86], 'hybride'),
+  sirex: chassis('Sirex', 'Berline de rallye à grand aileron.', [2.12, 1.15, 3.9], 'hybride'),
+  dytique: chassis('Dytique', 'Prototype ultra plat et large.', [2.14, 0.86, 3.9], 'plat'),
+  nepe: chassis('Nèpe', 'Coin anguleux des années 70.', [2.14, 0.9, 4.0], 'plat'),
+  perceoreille: chassis('Perce-oreille', 'Hypersportive à deux pinces à la poupe.', [2.28, 0.9, 3.95], 'plat'),
+  lucane: chassis('Lucane', 'Pick-up de raid. Solide au but.', [2.1, 1.1, 3.56], 'haut'),
+  bousier: chassis('Bousier', 'Fourgon de voyage, haut et carré.', [2.02, 1.6, 3.6], 'haut'),
+  goliath: chassis('Goliath', 'Camion à roues géantes.', [2.56, 1.6, 3.6], 'haut')
 };
 const REST = U(17); // hauteur du centre de gravité, roues au sol
 const noInput = () => ({ thr: 0, sx: 0, sy: 0, roll: 0, jump: false, boost: false, slide: false, use: false });

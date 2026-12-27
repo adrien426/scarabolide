@@ -300,6 +300,11 @@ body.paused #big,body.paused #feed,body.paused #chat{display:none}
 #power b{font-size:14px;font-weight:700;text-shadow:0 1px 4px #000}
 [data-device=touch] #power{display:none}
 .seg.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+/* garage : voitures rangées par gabarit, avec leur photo */
+fieldset.cars{display:block}fieldset.cars legend{float:none}
+.gab{margin:8px 0 3px!important;font-size:13px;line-height:1.25;color:var(--mut)}.gab b{color:var(--ink);font-size:14px}
+.cars .seg span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 2px 4px;font-size:14px}
+.cars img{display:block;width:100%;max-width:150px;aspect-ratio:9/5;object-fit:contain}.cars img:not([src]){visibility:hidden}
 @media (orientation:portrait) and (max-width:700px){
   #score{transform:scale(var(--hud,1));transform-origin:top left}
   [data-device=touch] #chat,[data-device=touch] #quick{transform-origin:bottom left}

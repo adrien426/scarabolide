@@ -908,12 +908,46 @@ drawSetup();
 function drawGarage() {
   const lv = myLevel(), into = PROF.xp - (lv - 1) * XP_STEP;
   $('garageOpts').innerHTML = `<p class="level"><b>Niveau ${lv}</b><span>${into} / ${XP_STEP} XP</span></p><div class="bar"><i style="width:${Math.round(into / XP_STEP * 100)}%"></i></div>`
-    + seg('car', 'Voiture', names(CHASSIS), 0, SET.car, 'grid') + '<p class="note" id="carNote"></p>' + seg('livery', 'Livrée', LIVERY) + seg('accent', 'Couleur secondaire', names(ACCENTS), ACCENTS) + seg('rim', 'Jantes', RIMS) + seg('finish', 'Peinture', FINISH)
+    + carPicker() + seg('livery', 'Livrée', LIVERY) + seg('accent', 'Couleur secondaire', names(ACCENTS), ACCENTS) + seg('rim', 'Jantes', RIMS) + seg('finish', 'Peinture', FINISH)
     + seg('trail', 'Traînée de nitro', names(TRAILS), 0, SET.trail, 'grid') + seg('topper', 'Accessoire de toit', names(TOPPERS), 0, SET.topper, 'grid') + seg('boom', 'Explosion de but', names(BOOMS), 0, SET.boom, 'grid')
     + seg('glow', 'Lueur de saison', names(GLOWS), 0, SET.glow, 'grid') + (earned().length ? seg('title', 'Titre', [['', 'Aucun'], ...earned().map(e => [`${e[1]}:${e[0]}`, titleText(`${e[1]}:${e[0]}`)])], 0, SET.title, 'grid') : '<p class="note">Lueurs et titres se gagnent en classé : dix victoires à un rang débloquent sa récompense.</p>');
   for (const [key, , table] of UNLOCKS) for (const [id, it] of Object.entries(table)) if (it.lv > lv) { const e = $(`${key}-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>niveau ${it.lv}</em>`; }
   const top = bestEarned(); for (const [id, it] of Object.entries(GLOWS)) if (it.tier > top) { const e = $(`glow-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>en classé</em>`; }
   note();
+  if (current === 'garage') requestAnimationFrame(paintThumbs);
+}
+// les voitures rangées par gabarit, chacune avec sa photo
+const carPicker = () => `<fieldset class="cars"><legend>Voiture · ${Object.keys(CHASSIS).length} modèles</legend>${Object.entries(GABARITS).map(([gab, F]) => `<p class="gab"><b>${F.name}</b> ${F.note}</p><div class="seg grid">${Object.entries(CHASSIS).filter(([, c]) => c.gab === gab).map(([id, c]) => `<label><input type="radio" name="car" id="car-${id}" value="${id}" ${SET.car === id ? 'checked' : ''}><span><img alt="" data-car="${id}"${THUMBS[id] ? ` src="${THUMBS[id]}"` : ''}>${c.name}</span></label>`).join('')}</div>`).join('')}<p class="note" id="carNote"></p></fieldset>`;
+// les photos : chaque voiture de trois quarts avant, une par image affichée pour ne rien figer
+const THUMBS = {}, SHOT = { w: 360, h: 200 };
+function carThumb(id) {
+  if (!SHOT.rt) {
+    SHOT.rt = new THREE.WebGLRenderTarget(SHOT.w, SHOT.h); SHOT.rt.texture.encoding = THREE.sRGBEncoding;
+    SHOT.sc = new THREE.Scene(); SHOT.cam = new THREE.PerspectiveCamera(24, SHOT.w / SHOT.h, 0.5, 60); SHOT.cam.position.set(5, 2.9, 6.3); SHOT.cam.lookAt(0, 0.72, 0);
+    const sun = new THREE.DirectionalLight(0xfff2dc, 1.5); sun.position.set(4, 6, 3);
+    const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.scale.set(3.8, 5.4, 1);
+    SHOT.sc.add(sun, new THREE.HemisphereLight(0xcfe0ff, 0x3a342c, 0.8), shade);
+    SHOT.px = new Uint8Array(SHOT.w * SHOT.h * 4);
+    [SHOT.full, SHOT.small] = [1, 2].map(k => Object.assign(document.createElement('canvas'), { width: SHOT.w / k, height: SHOT.h / k }));
+  }
+  const hulls = new Set(Object.keys(HULLS)), body = !!BODY_CACHE[id];
+  const car = carMesh(id, 0, { accent: 'ivoire', rim: 'cinq', finish: 'metal' }); car.position.set(0, REST, -CHASSIS[id].ox); SHOT.sc.add(car); SHOT.sc.environment = scene.environment;
+  const back = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+  renderer.setRenderTarget(SHOT.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(SHOT.sc, SHOT.cam); renderer.readRenderTargetPixels(SHOT.rt, 0, 0, SHOT.w, SHOT.h, SHOT.px);
+  renderer.setRenderTarget(back); renderer.setClearColor(col, alpha); SHOT.sc.remove(car); freeCar(car);
+  forgetCar(id, hulls, body);
+  // l'image lue est à l'envers : on la retourne, puis on la réduit de moitié pour lisser les bords
+  const g = SHOT.full.getContext('2d'), im = g.createImageData(SHOT.w, SHOT.h), line = SHOT.w * 4;
+  for (let y = 0; y < SHOT.h; y++) im.data.set(SHOT.px.subarray((SHOT.h - 1 - y) * line, (SHOT.h - y) * line), y * line);
+  g.putImageData(im, 0, 0);
+  const s = SHOT.small.getContext('2d'); s.clearRect(0, 0, SHOT.w / 2, SHOT.h / 2); s.imageSmoothingQuality = 'high'; s.drawImage(SHOT.full, 0, 0, SHOT.w / 2, SHOT.h / 2);
+  return SHOT.small.toDataURL();
+}
+function paintThumbs() {
+  if (current !== 'garage' || SHOT.busy) return;
+  const img = document.querySelector('#garageOpts img[data-car]:not([src])'); if (!img) return;
+  const id = img.dataset.car; img.src = THUMBS[id] || (THUMBS[id] = carThumb(id));
+  SHOT.busy = true; requestAnimationFrame(() => { SHOT.busy = false; paintThumbs(); });
 }
 // la voiture du menu vit : ses accessoires bougent, et au garage ses tuyères soufflent la traînée choisie
 function heroLive(dt) {
@@ -954,7 +988,7 @@ function padLabels(bind = SET.bind) {
 const hudSize = () => { document.documentElement.style.setProperty('--hud', SET.hudScale / 100); flank(); };
 padLabels(); hudSize();
 $('modelCredit').textContent = ASSETS.credit;
-const note = () => { const c = CHASSIS[SET.car], n = v => v.toFixed(2).replace('.', ','); $('carNote').textContent = `${c.note} ${n(c.l)} × ${n(c.w)} × ${n(c.h)} m.`; }; drawGarage();
+const note = () => { const c = CHASSIS[SET.car], n = v => v.toFixed(2).replace('.', ','), p = $('carNote'); p.textContent = `${c.note} Gabarit ${GABARITS[c.gab].name.toLowerCase()} : ${n(c.l)} × ${n(c.w)} × ${n(c.h)} m.`; $(`car-${SET.car}`)?.closest('.seg').after(p); }; drawGarage();
 document.addEventListener('input', e => {
   const t = e.target, k = t.type === 'radio' ? t.name : t.id;
   if (k.startsWith('bind-')) { // le bouton choisi est échangé avec l'action qui l'occupait

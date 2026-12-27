@@ -167,7 +167,21 @@ const ENGINES = {
   mante: { k: 1.03, o2: 0.5015, o3: 1.335, lp: -40, beat: 0.25, thump: 0.9, wave: 'sawtooth' },
   lucane: { k: 0.7, o2: 0.497, o3: 1.49, lp: -60, beat: 0.5, thump: 1.7, wave: 'square' },
   dytique: { k: 1.1, o2: 0.503, o3: 1.502, lp: 90, beat: 0.167, thump: 1.3, wave: 'sawtooth' },
-  capricorne: { k: 0.95, o2: 0.4985, o3: 1.752, lp: 30, beat: 0.2, thump: 1.2, wave: 'sawtooth' }
+  capricorne: { k: 0.95, o2: 0.4985, o3: 1.752, lp: 30, beat: 0.2, thump: 1.2, wave: 'sawtooth' },
+  cicindele: { k: 1.12, o2: 0.5018, o3: 1.498, lp: 120, beat: 0.251, thump: 0.8, wave: 'sawtooth' },
+  taon: { k: 0.92, o2: 0.493, o3: 1.25, lp: 180, beat: 0.33, thump: 1.5, wave: 'square' },
+  bupreste: { k: 0.74, o2: 0.4975, o3: 1.502, lp: -80, beat: 0.5, thump: 2, wave: 'sawtooth' },
+  gendarme: { k: 0.98, o2: 0.501, o3: 1.497, lp: 60, beat: 0.251, thump: 1.1, wave: 'sawtooth' },
+  machaon: { k: 0.78, o2: 0.4985, o3: 1.498, lp: -30, beat: 0.5, thump: 1.8, wave: 'sawtooth' },
+  sphinx: { k: 1.06, o2: 0.5008, o3: 2.0, lp: 60, beat: 0.167, thump: 1, wave: 'sawtooth' },
+  monarque: { k: 0.72, o2: 0.499, o3: 1.333, lp: -110, beat: 0.251, thump: 1.4, wave: 'square' },
+  aeschne: { k: 1.45, o2: 0.5, o3: 2.0, lp: 420, beat: 0.125, thump: 0.5, wave: 'sawtooth' },
+  agrion: { k: 0.82, o2: 0.494, o3: 1.253, lp: 140, beat: 0.5, thump: 2.2, wave: 'square' },
+  sirex: { k: 1.08, o2: 0.4992, o3: 1.253, lp: 150, beat: 0.333, thump: 1.6, wave: 'sawtooth' },
+  nepe: { k: 1.16, o2: 0.5025, o3: 1.5, lp: 100, beat: 0.2, thump: 1.1, wave: 'sawtooth' },
+  perceoreille: { k: 1.22, o2: 0.5012, o3: 1.749, lp: 200, beat: 0.143, thump: 1.2, wave: 'sawtooth' },
+  bousier: { k: 0.86, o2: 0.5, o3: 1.253, lp: -120, beat: 0.5, thump: 1.2, wave: 'square' },
+  goliath: { k: 0.66, o2: 0.497, o3: 1.495, lp: -90, beat: 0.5, thump: 2.2, wave: 'square' }
 };
 // fréquence et force du roulement, force des craquements, selon la surface
 const ROLL = { herbe: [380, 0.05, 0], neige: [1200, 0.025, 0.2], sable: [2600, 0.05, 0.07], eau: [2000, 0.08, 0], glace: [5200, 0.03, 0], bois: [250, 0.08, 0], cire: [460, 0.04, 0] };
