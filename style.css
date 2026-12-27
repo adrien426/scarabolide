@@ -305,6 +305,15 @@ fieldset.cars{display:block}fieldset.cars legend{float:none}
 .gab{margin:8px 0 3px!important;font-size:13px;line-height:1.25;color:var(--mut)}.gab b{color:var(--ink);font-size:14px}
 .cars .seg span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 2px 4px;font-size:14px}
 .cars img{display:block;width:100%;max-width:150px;aspect-ratio:9/5;object-fit:contain}.cars img:not([src]){visibility:hidden}
+/* garage : presets, onglets, pastilles de couleur et aperçus des dessins et des jantes */
+.presets .seg span em{font-size:10px;line-height:1.2;overflow:hidden;max-width:100%;text-overflow:ellipsis;white-space:nowrap}.presets .seg label{min-width:0;flex-basis:0}.presets .seg :checked+span em{color:var(--bg2)}
+.gtabs{position:sticky;top:-20px;z-index:2;margin-bottom:6px;padding:7px 0 3px;background:var(--bg)}@media(orientation:portrait) and (max-width:700px){.gtabs{top:-18px}}@media(max-height:460px) and (orientation:landscape){.gtabs{top:0;padding-top:0}}.gtabs fieldset{margin:0;display:block}.gtabs legend{position:absolute;opacity:0;pointer-events:none}.gtabs .seg span{font-size:14px;padding:2px 1px}
+.seg.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr))}.seg.sw span{min-height:36px}
+legend b{color:var(--ink);font-weight:700}
+fieldset.pics{display:block}fieldset.pics legend{float:none}
+.pics .seg span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 3px 4px;font-size:13px}
+.pics img{display:block;width:100%;max-width:150px;aspect-ratio:150/52;border-radius:2px}.pics.rim img{width:62px;aspect-ratio:1}
+.pics img:not([src]){visibility:hidden}
 @media (orientation:portrait) and (max-width:700px){
   #score{transform:scale(var(--hud,1));transform-origin:top left}
   [data-device=touch] #chat,[data-device=touch] #quick{transform-origin:bottom left}

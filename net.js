@@ -3,7 +3,7 @@
 // présenter les appareils), puis tout passe directement d'un appareil à l'autre (WebRTC).
 // L'hôte fait tourner le match. Chaque invité envoie ses commandes datées, prédit l'action et se recale sur les photos de l'hôte.
 
-const NET_V = 18; // à augmenter dès que les messages ou la physique changent
+const NET_V = 19; // à augmenter dès que les messages ou la physique changent
 const PEERJS = ['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js', 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'];
 const ROOM = 'scarabolide-v1-', ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PHASES = ['count', 'play', 'goal', 'replay', 'end'];
@@ -20,7 +20,7 @@ const NEUTRAL = packIn(noInput());
 // tout ce qui vient d'un autre appareil est vérifié avant usage
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
 const known = (k, o, d) => typeof k === 'string' && Object.hasOwn(o, k) ? k : d;
-const cleanLook = l => ({ car: known(l?.car, CHASSIS, 'cetoine'), livery: known(l?.livery, LIVERY, 'course'), accent: known(l?.accent, ACCENTS, 'ivoire'), rim: known(l?.rim, RIMS, 'cinq'), finish: known(l?.finish, FINISH, 'metal'), trail: known(l?.trail, TRAILS, 'flamme'), topper: known(l?.topper, TOPPERS, 'aucun'), boom: known(l?.boom, BOOMS, 'eclats'), glow: known(l?.glow, GLOWS, 'aucune'), title: /^[0-7]:[1-9]\d{0,2}$/.test(l?.title) ? l.title : '' });
+const cleanLook = l => ({ car: known(l?.car, CHASSIS, 'cetoine'), livery: known(l?.livery, LIVERY, 'course'), accent: known(l?.accent, ACCENTS, 'ivoire'), paintA: known(l?.paintA, PAINTS[0], 'grenat'), paintB: known(l?.paintB, PAINTS[1], 'citrine'), rim: known(l?.rim, RIMS, 'cinq'), rimPaint: known(l?.rimPaint, RIM_PAINTS, 'auto'), finish: known(l?.finish, FINISH, 'metal'), trail: known(l?.trail, TRAILS, 'flamme'), topper: known(l?.topper, TOPPERS, 'aucun'), boom: known(l?.boom, BOOMS, 'eclats'), glow: known(l?.glow, GLOWS, 'aucune'), title: /^[0-7]:[1-9]\d{0,2}$/.test(l?.title) ? l.title : '' });
 const cleanDz = v => clamp(+v || 0.5, 0.2, 0.9);
 function cleanCfg(c) {
   const out = { mode: known(c?.mode, MODES, 'foot'), size: ['1', '2', '3', '4'].includes(c?.size) ? c.size : '2', bots: c?.bots === '0' ? '0' : '1', level: known(c?.level, LEVELS, 'normal'), time: ['2', '3', '5', '10', '0'].includes(c?.time) ? c.time : '5', rounds: ['1', '3', '5'].includes(c?.rounds) ? c.rounds : '3', mood: known(c?.mood, SKIES, 'jour'), stade: known(c?.stade, STADE_CHOICES, 'ruche') };

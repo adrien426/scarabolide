@@ -62,10 +62,10 @@ const RULES = { goals: '0', mBoost: 'normal', mPower: '1', mGrav: '1', mSize: '1
 // là où les pouvoirs sont déjà le jeu (ou n'y ont pas leur place), on ne les propose pas
 const variantList = mode => Object.entries(VARIANTS).filter(([k]) => k !== 'pouvoirs' || mode !== 'pouvoirs' && mode !== 'aiguillon').map(([k, v]) => [k, v[0]]);
 const variantOf = o => Object.keys(VARIANTS).find(k => Object.keys(RULES).every(r => r === 'goals' || o[r] === (VARIANTS[k][2][r] ?? RULES[r]))) || '';
-const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', car: 'cetoine', livery: 'course', accent: 'ivoire', rim: 'cinq', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', glow: 'aucune', title: '', quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
+const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
 const SAVED = store.get('set', {}); if (!(SAVED.v >= 2)) delete SAVED.time; if (!(SAVED.v >= 3)) delete SAVED.sens; if (!(SAVED.v >= 4)) delete SAVED.rollKeys; if (!(SAVED.v >= 5) && SAVED.finish === 'vernis') delete SAVED.finish; // d'anciens réglages ne masquent pas les nouvelles valeurs conseillées
 const SET = window.SET = { ...DEF, ...SAVED, v: 5 };
-for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS })) if (!(SET[k] in o)) SET[k] = DEF[k];
+for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS })) if (!(SET[k] in o)) SET[k] = DEF[k];
 // « au hasard » : un autre stade à chaque nouveau match
 let stadeHasard = pick(Object.keys(STADES));
 function stadeFor(next) { if (SET.stade !== 'hasard') return SET.stade; if (next) stadeHasard = pick(Object.keys(STADES).filter(k => k !== stadeHasard)); return stadeHasard; }
@@ -98,10 +98,10 @@ const SLALOM = [[0, -88], [17, -56], [-17, -24], [17, 8], [-17, 40], [4, 84], [4
 const RINGS = [[0, 9, -62], [18, 18, -28], [0, 28, 8], [-30, 32, 40], [-56, 22, 72], [-26, 38, 104], [22, 44, 86], [52, 30, 44], [36, 18, 2], [0, 12, -36]];
 const BOTS = ['Bourdon', 'Cigale', 'Hanneton', 'Luciole', 'Criquet', 'Libellule', 'Grillon', 'Phalène'];
 const LOOKS = [
-  { livery: 'lame', accent: 'noir', rim: 'turbine', finish: 'metal', topper: 'antennes' }, { livery: 'bandes', accent: 'ivoire', rim: 'multi', finish: 'vernis', trail: 'miel' },
-  { livery: 'alveoles', accent: 'noir', rim: 'cinq', finish: 'mat', topper: 'aureole', boom: 'essaim' }, { livery: 'uni', accent: 'noir', rim: 'turbine', finish: 'metal', trail: 'givre' },
-  { livery: 'lame', accent: 'ivoire', rim: 'cinq', finish: 'vernis', topper: 'fanion', trail: 'pre' }, { livery: 'bandes', accent: 'noir', rim: 'multi', finish: 'vernis', boom: 'onde' },
-  { livery: 'uni', accent: 'ivoire', rim: 'multi', finish: 'mat', topper: 'marguerite', boom: 'pollen' }, { livery: 'alveoles', accent: 'ivoire', rim: 'turbine', finish: 'metal', trail: 'comete', topper: 'helice', boom: 'artifice' }];
+  { livery: 'flammes', accent: 'noir', rim: 'turbine', finish: 'metal', topper: 'antennes' }, { livery: 'bandes', accent: 'ivoire', rim: 'etoile', finish: 'vernis', trail: 'miel' },
+  { livery: 'alveoles', accent: 'noir', rim: 'alveole', finish: 'mat', topper: 'aureole', boom: 'essaim' }, { livery: 'tigre', accent: 'noir', rim: 'double', finish: 'metal', trail: 'givre' },
+  { livery: 'lame', accent: 'ivoire', rim: 'six', finish: 'chrome', topper: 'fanion', trail: 'pre' }, { livery: 'vagues', accent: 'ciel', rim: 'multi', finish: 'nacre', boom: 'onde' },
+  { livery: 'uni', accent: 'ivoire', rim: 'disque', finish: 'satine', topper: 'marguerite', boom: 'pollen', paintA: 'bordeaux', paintB: 'or' }, { livery: 'circuit', accent: 'turquoise', rim: 'neon', finish: 'paillettes', trail: 'comete', topper: 'helice', boom: 'artifice' }];
 const CHAT = { but: ['Bien joué !', 'Quel but !', 'Superbe !'], encaisse: ['On se reprend.', 'Pas de chance.', 'Je couvre.'], arret: ['Quel arrêt !', 'Merci !'], passe: ['Belle passe !'] };
 // messages rapides : une branche de la croix choisit le thème, une seconde la phrase
 const DIRS = ['up', 'left', 'right', 'down'], ARROWS = { up: '▲', left: '◀', right: '▶', down: '▼' };
@@ -198,7 +198,7 @@ function quick(dir, k = 0) {
 }
 function say(kind, team, not) { const L = G.cars.filter(c => !c.human && c.pid == null && c !== not && c.team === team); if (!L.length || Math.random() < 0.35) return; const c = pick(L), k = Math.random() * CHAT[kind].length | 0; setTimeout(() => { line('chat', [[1, c.name + ' : '], [0, CHAT[kind][k]]], 2200); netEv(['say', G.cars.indexOf(c), kind, k]); }, 500 + Math.random() * 900); }
 const big = (s = '', sub = '') => { $('big').className = ''; $('big').textContent = s; if (sub) { const e = document.createElement('small'); e.textContent = sub; $('big').append(e); } };
-const myLook = () => ({ livery: SET.livery, accent: SET.accent, rim: SET.rim, finish: SET.finish, trail: SET.trail, topper: SET.topper, boom: SET.boom, glow: SET.glow, title: SET.title });
+const myLook = () => ({ livery: SET.livery, accent: SET.accent, paintA: SET.paintA, paintB: SET.paintB, rim: SET.rim, rimPaint: SET.rimPaint, finish: SET.finish, trail: SET.trail, topper: SET.topper, boom: SET.boom, glow: SET.glow, title: SET.title });
 function nameTag(name, team, css, title) {
   const sub = title ? titleText(title) : '';
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, sub ? 96 : 64, g => { g.font = '700 44px "Barlow Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,12,18,.85)'; g.strokeText(name, 128, 32, 244); g.fillStyle = css || (team ? '#ffd45c' : '#ff8096'); g.fillText(name, 128, 32, 244);
@@ -552,7 +552,7 @@ function demolish(v, by) {
   v.dead = 3; award(by, 'demo', 20); netEv(['demo', G.cars.indexOf(v), G.cars.indexOf(by), NET.tick]); showDemo(v, by);
 }
 function showDemo(v, by) {
-  VOIX.demo(v, by); wreck.wreck(v, v.look?.paint ?? v.solo?.c ?? TEAMS[v.team].c); v.mesh.visible = false; boom.fire(v.p, GLOWL[v.team], 0.55); fx.fireball(v.p, 1.1); fx.burst(v.p, 60, 18, AMBER, 0.8, 0.5, 0.05); fx.smoke(v.p, 16, 6, SMOKE, 1.4, 2.6, 0.6); SND.puff(0.9, 1800, 0.7, 80, panOf(v.p)); SND.tone(110, 0.5, 'sine', 0.6, 30, 0, panOf(v.p));
+  VOIX.demo(v, by); wreck.wreck(v, v.look?.paint ?? v.solo?.c ?? paintOf(v.look, v.team)); v.mesh.visible = false; boom.fire(v.p, GLOWL[v.team], 0.55); fx.fireball(v.p, 1.1); fx.burst(v.p, 60, 18, AMBER, 0.8, 0.5, 0.05); fx.smoke(v.p, 16, 6, SMOKE, 1.4, 2.6, 0.6); SND.puff(0.9, 1800, 0.7, 80, panOf(v.p)); SND.tone(110, 0.5, 'sine', 0.6, 30, 0, panOf(v.p));
   if (v.human) { quake(v, 0.8); rumble(260, 1, v); tell(v, `${by.name} te pulvérise`); }
   if (by.human) { quake(by, 0.8); rumble(140, 1, by); tell(by, `Tu pulvérises ${v.name}`); }
   if (!v.human && !by.human) toast(`${by.name} pulvérise ${v.name}`);
@@ -805,7 +805,7 @@ function carFx(c, k, s, dt) {
 // ---------- caméra ----------
 const HERO = { g: null, yaw: 0.75, idle: 0 }, OFF = { x: 0, y: 0, tx: 0, ty: 0 };
 function dropHero() { if (HERO.g) { scene.remove(HERO.g); freeCar(HERO.g); HERO.g = null; } }
-function hero() { dropHero(); const g = HERO.g = carMesh(SET.car, 0, { ...myLook(), big: true }); g.position.set(0, REST, -CHASSIS[SET.car].ox); animCar(g, { vf: 0, steer: 0.55, boost: false, air: false }, 1, 0); scene.add(g); if (!HERO.b) HERO.b = blob(); }
+function hero() { dropHero(); const g = HERO.g = carMesh(SET.car, HERO.team || 0, { ...myLook(), big: true }); g.position.set(0, REST, -CHASSIS[SET.car].ox); animCar(g, { vf: 0, steer: 0.55, boost: false, air: false }, 1, 0); scene.add(g); if (!HERO.b) HERO.b = blob(); }
 window.onDrag = (dx, dy) => { if (G.viewing) viewDrag(dx, dy); else if (G.phase === 'menu') { HERO.yaw -= dx * 0.008; HERO.idle = 4; } };
 // décale l'image pour que la voiture occupe la place laissée libre par le panneau
 // Share et Options se placent de part et d'autre du score
@@ -905,12 +905,40 @@ const drawSetup = () => {
     `<details id="mut"${open}><summary>Options spéciales</summary>${Object.entries(MUT).filter(([k]) => k !== 'mSeek' || SET.mode === 'chercheur').map(([k, [label, opts]]) => seg(k, label, opts)).join('')}<button data-reset="rules">Règles standard</button></details></div>`;
 };
 drawSetup();
+// le garage est rangé en onglets : sur un téléphone, tout reste à portée sans défiler sans fin
+let GTAB = 'voiture';
+const GTABS = { voiture: 'Voiture', couleurs: 'Couleurs', dessin: 'Dessin', roues: 'Roues', effets: 'Effets' };
+const tab = (id, html) => `<div data-tab="${id}"${GTAB === id ? '' : ' hidden'}>${html}</div>`;
+// des pastilles de couleur, avec le nom de la teinte choisie dans le titre
+const swatches = (key, label, opts, shown = opts) => seg(key, `${label} <b data-of="${key}">${opts[SET[key]].name}</b>`, names(opts), shown);
+// les jantes « assorties » et « secondaire » ont une pastille qui dit ce qu'elles font
+const rimSwatches = () => ({ ...RIM_PAINTS, auto: { c: 'linear-gradient(135deg,#dfe3ea 50%,#2a2b30 50%)' }, secondaire: { c: ACCENTS[SET.accent].c } });
+// des choix avec leur aperçu (dessins, jantes)
+const pictures = (key, label, opts, kind) => `<fieldset class="pics ${kind}"><legend>${label} · ${Object.keys(opts).length}</legend><div class="seg grid">${Object.entries(opts).map(([v, n]) => `<label><input type="radio" name="${key}" id="${key}-${v}" value="${v}" ${SET[key] === v ? 'checked' : ''}><span><img alt="" data-${kind}="${v}">${n}</span></label>`).join('')}</div></fieldset>`;
+
+// six voitures préparées : celle qui est choisie suit chaque changement, les autres gardent la leur
+const PRESET_TABLES = { car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rim: RIMS, rimPaint: RIM_PAINTS, finish: FINISH };
+const PRESET_KEYS = [...Object.keys(PRESET_TABLES), 'trail', 'topper', 'boom', 'glow', 'title'];
+SET.presets = Array.from({ length: 6 }, (_, i) => SET.presets?.[i] || null);
+if (!SET.presets[SET.preset]) SET.preset = '0';
+const presetCar = i => CHASSIS[+SET.preset === i ? SET.car : SET.presets[i]?.car]?.name || 'libre';
+const presetRow = () => `<fieldset class="presets"><legend>Preset</legend><div class="seg">${SET.presets.map((p, i) => `<label><input type="radio" name="preset" id="preset-${i}" value="${i}" ${+SET.preset === i ? 'checked' : ''}><span>${i + 1}<em>${presetCar(i)}</em></span></label>`).join('')}</div></fieldset>`;
+function choosePreset(i) {
+  SET.presets[SET.preset] = Object.fromEntries(PRESET_KEYS.map(k => [k, SET[k]])); SET.preset = i;
+  // un preset encore libre part de la voiture que tu viens de préparer
+  for (const [k, v] of Object.entries(SET.presets[i] || {})) if (PRESET_KEYS.includes(k) && typeof v === 'string' && (!PRESET_TABLES[k] || Object.hasOwn(PRESET_TABLES[k], v))) SET[k] = v;
+  lockedOut(SET); store.set('set', SET); drawGarage(); hero(); $('preset-' + i)?.focus();
+}
 function drawGarage() {
   const lv = myLevel(), into = PROF.xp - (lv - 1) * XP_STEP;
   $('garageOpts').innerHTML = `<p class="level"><b>Niveau ${lv}</b><span>${into} / ${XP_STEP} XP</span></p><div class="bar"><i style="width:${Math.round(into / XP_STEP * 100)}%"></i></div>`
-    + carPicker() + seg('livery', 'Livrée', LIVERY) + seg('accent', 'Couleur secondaire', names(ACCENTS), ACCENTS) + seg('rim', 'Jantes', RIMS) + seg('finish', 'Peinture', FINISH)
-    + seg('trail', 'Traînée de nitro', names(TRAILS), 0, SET.trail, 'grid') + seg('topper', 'Accessoire de toit', names(TOPPERS), 0, SET.topper, 'grid') + seg('boom', 'Explosion de but', names(BOOMS), 0, SET.boom, 'grid')
-    + seg('glow', 'Lueur de saison', names(GLOWS), 0, SET.glow, 'grid') + (earned().length ? seg('title', 'Titre', [['', 'Aucun'], ...earned().map(e => [`${e[1]}:${e[0]}`, titleText(`${e[1]}:${e[0]}`)])], 0, SET.title, 'grid') : '<p class="note">Lueurs et titres se gagnent en classé : dix victoires à un rang débloquent sa récompense.</p>');
+    + presetRow() + `<div class="gtabs">${seg('gtab', 'Rayon', GTABS, 0, GTAB, 'tabs')}</div>`
+    + tab('voiture', carPicker())
+    + tab('couleurs', swatches('paintA', 'Côté Grenat', PAINTS[0]) + swatches('paintB', 'Côté Citrine', PAINTS[1]) + swatches('accent', 'Secondaire', ACCENTS) + seg('finish', 'Peinture', FINISH, 0, SET.finish, 'grid'))
+    + tab('dessin', pictures('livery', 'Dessin', LIVERY, 'deco'))
+    + tab('roues', pictures('rim', 'Jantes', RIMS, 'rim') + swatches('rimPaint', 'Couleur des jantes', RIM_PAINTS, rimSwatches()))
+    + tab('effets', seg('trail', 'Traînée de nitro', names(TRAILS), 0, SET.trail, 'grid') + seg('topper', 'Accessoire de toit', names(TOPPERS), 0, SET.topper, 'grid') + seg('boom', 'Explosion de but', names(BOOMS), 0, SET.boom, 'grid')
+      + seg('glow', 'Lueur de saison', names(GLOWS), 0, SET.glow, 'grid') + (earned().length ? seg('title', 'Titre', [['', 'Aucun'], ...earned().map(e => [`${e[1]}:${e[0]}`, titleText(`${e[1]}:${e[0]}`)])], 0, SET.title, 'grid') : '<p class="note">Lueurs et titres se gagnent en classé : dix victoires à un rang débloquent sa récompense.</p>'));
   for (const [key, , table] of UNLOCKS) for (const [id, it] of Object.entries(table)) if (it.lv > lv) { const e = $(`${key}-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>niveau ${it.lv}</em>`; }
   const top = bestEarned(); for (const [id, it] of Object.entries(GLOWS)) if (it.tier > top) { const e = $(`glow-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>en classé</em>`; }
   note();
@@ -918,35 +946,65 @@ function drawGarage() {
 }
 // les voitures rangées par gabarit, chacune avec sa photo
 const carPicker = () => `<fieldset class="cars"><legend>Voiture · ${Object.keys(CHASSIS).length} modèles</legend>${Object.entries(GABARITS).map(([gab, F]) => `<p class="gab"><b>${F.name}</b> ${F.note}</p><div class="seg grid">${Object.entries(CHASSIS).filter(([, c]) => c.gab === gab).map(([id, c]) => `<label><input type="radio" name="car" id="car-${id}" value="${id}" ${SET.car === id ? 'checked' : ''}><span><img alt="" data-car="${id}"${THUMBS[id] ? ` src="${THUMBS[id]}"` : ''}>${c.name}</span></label>`).join('')}</div>`).join('')}<p class="note" id="carNote"></p></fieldset>`;
-// les photos : chaque voiture de trois quarts avant, une par image affichée pour ne rien figer
-const THUMBS = {}, SHOT = { w: 360, h: 200 };
-function carThumb(id) {
-  if (!SHOT.rt) {
-    SHOT.rt = new THREE.WebGLRenderTarget(SHOT.w, SHOT.h); SHOT.rt.texture.encoding = THREE.sRGBEncoding;
-    SHOT.sc = new THREE.Scene(); SHOT.cam = new THREE.PerspectiveCamera(24, SHOT.w / SHOT.h, 0.5, 60); SHOT.cam.position.set(5, 2.9, 6.3); SHOT.cam.lookAt(0, 0.72, 0);
-    const sun = new THREE.DirectionalLight(0xfff2dc, 1.5); sun.position.set(4, 6, 3);
-    const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.scale.set(3.8, 5.4, 1);
-    SHOT.sc.add(sun, new THREE.HemisphereLight(0xcfe0ff, 0x3a342c, 0.8), shade);
-    SHOT.px = new Uint8Array(SHOT.w * SHOT.h * 4);
-    [SHOT.full, SHOT.small] = [1, 2].map(k => Object.assign(document.createElement('canvas'), { width: SHOT.w / k, height: SHOT.h / k }));
-  }
-  const hulls = new Set(Object.keys(HULLS)), body = !!BODY_CACHE[id];
-  const car = carMesh(id, 0, { accent: 'ivoire', rim: 'cinq', finish: 'metal' }); car.position.set(0, REST, -CHASSIS[id].ox); SHOT.sc.add(car); SHOT.sc.environment = scene.environment;
-  const back = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
-  renderer.setRenderTarget(SHOT.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(SHOT.sc, SHOT.cam); renderer.readRenderTargetPixels(SHOT.rt, 0, 0, SHOT.w, SHOT.h, SHOT.px);
-  renderer.setRenderTarget(back); renderer.setClearColor(col, alpha); SHOT.sc.remove(car); freeCar(car);
-  forgetCar(id, hulls, body);
-  // l'image lue est à l'envers : on la retourne, puis on la réduit de moitié pour lisser les bords
-  const g = SHOT.full.getContext('2d'), im = g.createImageData(SHOT.w, SHOT.h), line = SHOT.w * 4;
-  for (let y = 0; y < SHOT.h; y++) im.data.set(SHOT.px.subarray((SHOT.h - 1 - y) * line, (SHOT.h - y) * line), y * line);
-  g.putImageData(im, 0, 0);
-  const s = SHOT.small.getContext('2d'); s.clearRect(0, 0, SHOT.w / 2, SHOT.h / 2); s.imageSmoothingQuality = 'high'; s.drawImage(SHOT.full, 0, 0, SHOT.w / 2, SHOT.h / 2);
-  return SHOT.small.toDataURL();
+// les aperçus du garage, rendus un par image affichée pour ne rien figer : voitures de trois quarts avant, jantes de
+// face, dessins à plat
+const THUMBS = {}, SHOT = {};
+// un petit studio hors écran : rendu en double taille puis réduit, pour lisser les bords
+function studio(name, w, h, fov, from, at, floor) {
+  if (SHOT[name]) return SHOT[name];
+  const S = { w, h, rt: new THREE.WebGLRenderTarget(w, h), sc: new THREE.Scene(), cam: new THREE.PerspectiveCamera(fov, w / h, 0.5, 60), px: new Uint8Array(w * h * 4) };
+  S.rt.texture.encoding = THREE.sRGBEncoding; S.cam.position.set(...from); S.cam.lookAt(...at);
+  const sun = new THREE.DirectionalLight(0xfff2dc, 1.5); sun.position.set(4, 6, 3); S.sc.add(sun, new THREE.HemisphereLight(0xcfe0ff, 0x3a342c, 0.8));
+  if (!floor) { const front = new THREE.DirectionalLight(0xffffff, 1.3); front.position.set(3, 1.5, 0.2); S.sc.add(front); }
+  if (floor) { const shade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobT, transparent: true, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.scale.set(3.8, 5.4, 1); S.sc.add(shade); }
+  [S.full, S.small] = [1, 2].map(k => Object.assign(document.createElement('canvas'), { width: w / k, height: h / k }));
+  return SHOT[name] = S;
 }
+function snap(S, obj) {
+  S.sc.add(obj); S.sc.environment = scene.environment;
+  const back = renderer.getRenderTarget(), col = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha();
+  renderer.setRenderTarget(S.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(S.sc, S.cam); renderer.readRenderTargetPixels(S.rt, 0, 0, S.w, S.h, S.px);
+  renderer.setRenderTarget(back); renderer.setClearColor(col, alpha); S.sc.remove(obj);
+  // l'image lue est à l'envers : on la retourne, puis on la réduit de moitié
+  const g = S.full.getContext('2d'), im = g.createImageData(S.w, S.h), line = S.w * 4;
+  for (let y = 0; y < S.h; y++) im.data.set(S.px.subarray((S.h - 1 - y) * line, (S.h - y) * line), y * line);
+  g.putImageData(im, 0, 0);
+  const s = S.small.getContext('2d'); s.clearRect(0, 0, S.w / 2, S.h / 2); s.imageSmoothingQuality = 'high'; s.drawImage(S.full, 0, 0, S.w / 2, S.h / 2);
+  return S.small.toDataURL();
+}
+function carThumb(id) {
+  const S = studio('car', 360, 200, 24, [5, 2.9, 6.3], [0, 0.72, 0], true), hulls = new Set(Object.keys(HULLS)), body = !!BODY_CACHE[id];
+  const car = carMesh(id, 0, { accent: 'ivoire', rim: 'cinq', finish: 'metal' }); car.position.set(0, REST, -CHASSIS[id].ox);
+  const url = snap(S, car); freeCar(car); forgetCar(id, hulls, body);
+  return url;
+}
+// la jante seule : mêmes matières que sur la voiture
+function rimThumb(style) {
+  const S = studio('rim', 160, 160, 24, [2.55, 0.2, 1.05], [0, 0, 0]), acc = lin(ACCENTS[SET.accent].c);
+  const wheel = buildWheel(style, 0.5, 0.36).fuse('trim', { ...TONES, accent: [acc, 0.3, 0.35], ...rimTones(SET.rimPaint, SET.accent) }).fuse('lights', { ...LAMPS, neon: [acc.clone().multiplyScalar(3.2).addScalar(0.15), 0, 1] }).build(sharedMats(), false);
+  const url = snap(S, wheel); wheel.traverse(o => o.geometry?.dispose());
+  return url;
+}
+// le dessin à plat : un flanc, du milieu du capot au bas de caisse
+function decoThumb(id) {
+  const B = BODY_CACHE[SET.car] || (BODY_CACHE[SET.car] = buildBody(SET.car)), t = paintTex(B.shape, paintOf(SET, 0), id, SET.accent, false);
+  const cv = SHOT.flat || (SHOT.flat = Object.assign(document.createElement('canvas'), { width: 150, height: 52 }));
+  cv.getContext('2d').drawImage(t.image, 0, 256, 1024, 256, 0, 0, 150, 52); t.dispose();
+  return cv.toDataURL();
+}
+// ce que montre une image dépend de la voiture et des couleurs : quand ça change, elle est refaite
+const thumbKey = i => i.dataset.car || (i.dataset.rim ? ['rim', i.dataset.rim, SET.rimPaint, SET.accent].join() : ['deco', i.dataset.deco, SET.car, SET.paintA, SET.accent].join());
 function paintThumbs() {
   if (current !== 'garage' || SHOT.busy) return;
-  const img = document.querySelector('#garageOpts img[data-car]:not([src])'); if (!img) return;
-  const id = img.dataset.car; img.src = THUMBS[id] || (THUMBS[id] = carThumb(id));
+  let img = null;
+  // seul l'onglet affiché est dessiné ; une image déjà faite revient tout de suite
+  for (const i of document.querySelectorAll('#garageOpts [data-tab]:not([hidden]) img')) {
+    const k = thumbKey(i); if (i.dataset.k === k) continue;
+    if (THUMBS[k]) { i.src = THUMBS[k]; i.dataset.k = k; continue; }
+    img = i; break;
+  }
+  if (!img) return;
+  const k = thumbKey(img); img.src = THUMBS[k] = img.dataset.car ? carThumb(img.dataset.car) : img.dataset.rim ? rimThumb(img.dataset.rim) : decoThumb(img.dataset.deco); img.dataset.k = k;
   SHOT.busy = true; requestAnimationFrame(() => { SHOT.busy = false; paintThumbs(); });
 }
 // la voiture du menu vit : ses accessoires bougent, et au garage ses tuyères soufflent la traînée choisie
@@ -988,6 +1046,13 @@ function padLabels(bind = SET.bind) {
 const hudSize = () => { document.documentElement.style.setProperty('--hud', SET.hudScale / 100); flank(); };
 padLabels(); hudSize();
 $('modelCredit').textContent = ASSETS.credit;
+// après un choix : le nom de la teinte, la pastille « secondaire », le preset et les aperçus suivent
+function garageSync(k, t) {
+  const of = document.querySelector(`#garageOpts b[data-of="${k}"]`); if (of) of.textContent = t.nextElementSibling.textContent;
+  if (k === 'accent') $('rimPaint-secondaire')?.nextElementSibling.style.setProperty('--c', ACCENTS[SET.accent].c);
+  if (k === 'car') $('preset-' + SET.preset).nextElementSibling.querySelector('em').textContent = CHASSIS[SET.car].name;
+  paintThumbs();
+}
 const note = () => { const c = CHASSIS[SET.car], n = v => v.toFixed(2).replace('.', ','), p = $('carNote'); p.textContent = `${c.note} Gabarit ${GABARITS[c.gab].name.toLowerCase()} : ${n(c.l)} × ${n(c.w)} × ${n(c.h)} m.`; $(`car-${SET.car}`)?.closest('.seg').after(p); }; drawGarage();
 document.addEventListener('input', e => {
   const t = e.target, k = t.type === 'radio' ? t.name : t.id;
@@ -996,10 +1061,12 @@ document.addEventListener('input', e => {
     store.set('set', SET); drawSettings(); padLabels(G.drill === 'tuto' ? DEFBIND : SET.bind); return $(k).focus();
   }
   if (k === 'variant') { Object.assign(SET, RULES, { goals: SET.goals }, VARIANTS[t.value][2]); store.set('set', SET); drawSetup(); playSub(); return $(`variant-${t.value}`)?.focus(); }
+  if (k === 'gtab') { GTAB = t.value; for (const d of document.querySelectorAll('#garageOpts [data-tab]')) d.hidden = d.dataset.tab !== GTAB; return paintThumbs(); }
+  if (k === 'preset') return choosePreset(t.value);
   if (!(k in SET)) return;
   SET[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value; store.set('set', SET); if (t.type === 'range') $('o-' + k).textContent = fmt(t.value);
   if (k === 'btnSize' || k === 'btnOpa' || k === 'rollKeys') padStyle(); if (k === 'hudScale') hudSize(); if (k === 'vol') SND.volume(); if (k === 'chatOn' && !SET.chatOn) $('chat').textContent = ''; if (k === 'dzDodge') TUNE.dz = SET.dzDodge;
-  if (k in RULES) { drawSetup(); $(`${k}-${t.value}`)?.focus(); } if (CAMKEYS.includes(k)) markPreset(); if (k === 'duo' || k === 'split' || k === 'car2') { drawSetup(); playSub(); $(`${k}-${t.value}`)?.focus(); } if (k === 'quality') pickQ(); if (k === 'sound') SND.on = SET.sound; if (k === 'mood') setSky(); if (k === 'stade') { setup({ demo: true }); drawSetup(); $('stade-' + SET.stade)?.focus(); } if (k === 'mode') { setup({ demo: true }); playSub(); drawSetup(); $('mode-' + SET.mode)?.focus(); } if (['car', 'livery', 'accent', 'rim', 'finish', 'trail', 'topper', 'boom', 'glow'].includes(k)) { note(); hero(); } if (k === 'boom') previewBoom();
+  if (k in RULES) { drawSetup(); $(`${k}-${t.value}`)?.focus(); } if (CAMKEYS.includes(k)) markPreset(); if (k === 'duo' || k === 'split' || k === 'car2') { drawSetup(); playSub(); $(`${k}-${t.value}`)?.focus(); } if (k === 'quality') pickQ(); if (k === 'sound') SND.on = SET.sound; if (k === 'mood') setSky(); if (k === 'stade') { setup({ demo: true }); drawSetup(); $('stade-' + SET.stade)?.focus(); } if (k === 'mode') { setup({ demo: true }); playSub(); drawSetup(); $('mode-' + SET.mode)?.focus(); } if (PRESET_KEYS.includes(k)) { if (k === 'paintA' || k === 'paintB') HERO.team = +(k === 'paintB'); note(); hero(); garageSync(k, t); } if (k === 'boom') previewBoom();
 });
 function drawStats() {
   const d = classement(), pc = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) + ' %' : '0 %';

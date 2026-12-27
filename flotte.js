@@ -2,12 +2,11 @@
 // Le reste du garage : quatorze voitures originales de plus, sur les mêmes six gabarits de collision.
 // Chacune a sa fiche (la silhouette, comme dans cars.js) et ses détails, avec les mêmes outils.
 const V2 = list => list.map(p => new THREE.Vector2(...p));
-// les petites pièces rapportées sont peintes unies : sinon elles recopient un morceau de la livrée
-const solid = g => { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, 0.5, 0.5); return g; };
-const paintBox = (K, x, y, z, w, h, d, rx, ry, rz) => K.geo('paint', solid(new THREE.BoxGeometry(w, h, d)), x, y, z, rx, ry, rz);
+// les petites pièces rapportées sont peintes unies (matière « solid ») : sinon elles recopient un morceau du dessin
+const paintBox = (K, x, y, z, w, h, d, rx, ry, rz) => K.geo('solid', new THREE.BoxGeometry(w, h, d), x, y, z, rx, ry, rz);
 // une dérive découpée dans un profil (longueur, hauteur), épaisseur donnée, posée à l'abscisse x
 const finGeo = (pts, depth, bevel = 0.012) => new THREE.ExtrudeGeometry(new THREE.Shape(V2(pts)), { depth, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 });
-const addFin = (K, key, pts, x, depth, bevel) => K.geo(key, solid(finGeo(pts, depth, bevel)), x + depth / 2, 0, 0, 0, -Math.PI / 2);
+const addFin = (K, key, pts, x, depth, bevel) => K.geo(key === 'paint' ? 'solid' : key, finGeo(pts, depth, bevel), x + depth / 2, 0, 0, 0, -Math.PI / 2);
 // phare rond cerclé de chrome
 const roundLamp = (K, p, r) => { K.geo('metal', new THREE.TorusGeometry(r * 1.12, r * 0.22, 8, 20), p[0], p[1], p[2]); K.geo('led', new THREE.CircleGeometry(r, 18), p[0], p[1], p[2] - 0.004); };
 

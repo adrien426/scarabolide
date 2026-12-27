@@ -3,13 +3,13 @@
 // on peut donc quitter entre deux matchs et reprendre plus tard.
 
 const CUP_TEAMS = {
-  bourdons: { name: 'Bourdons bleus', short: 'BOURDONS', mmr: 380, players: ['Bombus', 'Velours', 'Butin'], look: { accent: 'bleu', livery: 'bandes', topper: 'antennes' } },
+  bourdons: { name: 'Bourdons bleus', short: 'BOURDONS', mmr: 380, players: ['Bombus', 'Velours', 'Butin'], look: { accent: 'bleu', livery: 'abeille', topper: 'antennes' } },
   cigales: { name: 'Cigales du Midi', short: 'CIGALES', mmr: 480, players: ['Tymbale', 'Garrigue', 'Pinède'], look: { accent: 'menthe', livery: 'uni', trail: 'pre' } },
-  coccinelles: { name: 'Coccinelles', short: 'COCCINELLES', mmr: 580, players: ['Rosalie', 'Sept-Points', 'Puceron'], look: { accent: 'noir', livery: 'alveoles', topper: 'marguerite' } },
-  lucioles: { name: 'Lucioles de minuit', short: 'LUCIOLES', mmr: 690, players: ['Lanterne', 'Braise', 'Étincelle'], look: { accent: 'violet', livery: 'lame', trail: 'comete' } },
-  mantes: { name: 'Mantes vertes', short: 'MANTES', mmr: 800, players: ['Faucille', 'Guetteuse', 'Brindille'], look: { accent: 'menthe', livery: 'lame', topper: 'fanion', boom: 'pollen' } },
+  coccinelles: { name: 'Coccinelles', short: 'COCCINELLES', mmr: 580, players: ['Rosalie', 'Sept-Points', 'Puceron'], look: { accent: 'noir', livery: 'coccinelle', topper: 'marguerite' } },
+  lucioles: { name: 'Lucioles de minuit', short: 'LUCIOLES', mmr: 690, players: ['Lanterne', 'Braise', 'Étincelle'], look: { accent: 'violet', livery: 'etoiles', trail: 'comete' } },
+  mantes: { name: 'Mantes vertes', short: 'MANTES', mmr: 800, players: ['Faucille', 'Guetteuse', 'Brindille'], look: { accent: 'menthe', livery: 'griffes', topper: 'fanion', boom: 'pollen' } },
   frelons: { name: 'Frelons noirs', short: 'FRELONS', mmr: 940, players: ['Dard', 'Guêpier', 'Fureur'], look: { accent: 'noir', livery: 'bandes', finish: 'mat', trail: 'miel', boom: 'essaim' } },
-  scarabees: { name: 'Scarabées d’or', short: 'SCARABÉES', mmr: 1100, players: ['Khépri', 'Aurum', 'Zénith'], look: { accent: 'ivoire', livery: 'course', topper: 'couronne', trail: 'prisme', boom: 'artifice' } }
+  scarabees: { name: 'Scarabées d’or', short: 'SCARABÉES', mmr: 1100, players: ['Khépri', 'Aurum', 'Zénith'], look: { accent: 'ivoire', livery: 'elytres', topper: 'couronne', trail: 'prisme', boom: 'artifice' } }
 };
 const CUP_ROUNDS = ['Quart de finale', 'Demi-finale', 'Finale'], CUP_PRIZE = [150, 250, 600];
 const CUP_LEVELS = { facile: { name: 'Facile', mmr: -280 }, normal: { name: 'Normal', mmr: 0 }, expert: { name: 'Expert', mmr: 320 }, champion: { name: 'Champion', mmr: 640 } };
