@@ -936,7 +936,7 @@ function hud(force) {
   put('sA', sc[0]); put('sB', sc[1]); put('clock', clock); $('clock').classList.toggle('low', G.timed && !G.over && !G.drill && s <= 30);
   document.body.classList.toggle('replay', G.phase === 'replay');
   const gi = G.goalInfo;
-  put('info', G.phase === 'replay' ? `${!gi ? 'Ralenti' : gi.who === 'Toi' ? 'Ton ' + goalWord().toLowerCase() : gi.who === 'Contre son camp' ? gi.who : goalWord() + ' de ' + gi.who}${gi ? ` · ${gi.kmh} km/h` : ''}${G.watch && device === 'touch' ? '' : ` · ${BUTTONS[SET.bind.jump].split(' ')[0]} pour passer`}${(G.net || DUO.on) && NET.skips ? ` (${NET.skips[0]}/${NET.skips[1]})` : ''}` : NET.stalled ? 'En attente de l’hôte…' : me?.dead > 0 ? AR.pit ? `Tu regardes ${watched().name} · ${BUTTONS[SET.bind.jump].split(' ')[0]} pour changer` : 'Retour en jeu…' : '');
+  put('info', G.phase === 'replay' ? `${!gi ? 'Ralenti' : gi.who === 'Toi' ? 'Ton ' + goalWord().toLowerCase() : gi.who === 'Contre son camp' ? gi.who : goalWord() + ' de ' + gi.who}${gi ? ` · ${gi.kmh} km/h` : ''}${G.watch && device === 'touch' ? '' : ` · ${BUTTONS[SET.bind.jump].split(' ')[0]} pour passer`}${(G.net || DUO.on) && NET.skips ? ` (${NET.skips[0]}/${NET.skips[1]})` : ''}` : NET.stalled ? 'En attente de l’hôte…' : me?.dead > 0 && !G.watch ? AR.pit ? `Tu regardes ${watched().name} · ${BUTTONS[SET.bind.jump].split(' ')[0]} pour changer` : 'Retour en jeu…' : '');
   const key = AR.pit ? 'ej' + EJ.round : G.phase === 'goal' && gi ? 'but' : clock + sc; if (AR.pit) ffaHud(); if (HC.scr !== key) { HC.scr = key; W.drawScreen(AR.pit ? { ffa: `Manche ${EJ.round}` } : G.phase === 'goal' && gi ? gi : { score: sc, clock, names: G.cup && ['Toi', CUP_TEAMS[G.cup.opp].short], sub: G.drill ? G.drill === 'atelier' ? G.last.packName : DRILLS[G.drill].name : G.over ? 'Prolongation' : G.cup ? CUP_ROUNDS[G.cup.round] : W.stade === 'ruche' ? 'Stade La Ruche' : STADES[W.stade].name }); }
   powerHud();
   const free = G.drill === 'libre' || G.drill === 'tuto' || !!course() || TUNE.boost === 'infini', b = free ? 100 : Math.round(me.boost), shown = free ? '∞' : b; if (HC.bc !== SET.ballcam) { HC.bc = SET.ballcam; $('gauge').classList.toggle('bc', !!SET.ballcam); } if (HC.b !== shown) { HC.b = shown; $('gv').textContent = shown; $('gauge').style.setProperty('--p', b); }
@@ -1254,15 +1254,17 @@ function ghost() {
 const hear = p => DUO.on ? duoHear(p) : 1 / (1 + cam.position.distanceTo(p) / 70);
 // de quel côté vient un bruit, entre -1 (gauche) et 1 (droite) ; à deux sur le même écran, il reste au centre
 const panR = new V3(), panD = new V3(), panOf = p => { if (DUO.on) return 0; panD.copy(p).sub(cam.position); return clamp(panD.dot(panR.set(1, 0, 0).applyQuaternion(cam.quaternion)) / (panD.length() + 6), -1, 1) * 0.85; };
+// en regardant, on entend la voiture suivie
+const ear = () => G.watch && me ? G.cars[VIEW.who] || me : me;
 // le nitro d'un rival tout proche : de plus en plus fort quand il se rapproche, du côté où il est
 function rivalRush() {
-  let best = null;
+  const me = ear(); let best = null;
   if (me && G.phase === 'play' && !DUO.on) for (const c of G.cars) if (c !== me && c.mesh.visible && c.boosting) { const v = clamp(1 - c.mesh.position.distanceTo(me.mesh.position) / 45, 0, 1); if (v > (best?.v || 0)) best = { v, pan: panOf(c.mesh.position) }; }
   return best && { v: best.v * best.v, pan: best.pan };
 }
 // le moteur de la voiture la plus proche de la caméra : de son côté, avec l'effet Doppler (le son parcourt environ 1060 unités par seconde)
 function nearEngine() {
-  if (!me || G.phase !== 'play' || DUO.on) return null;
+  const me = ear(); if (!me || G.phase !== 'play' || DUO.on) return null;
   let best = null, d = 46;
   for (const c of G.cars) if (c !== me && c.mesh.visible) { const k = c.mesh.position.distanceTo(cam.position); if (k < d) { d = k; best = c; } }
   if (!best) return null;
@@ -1321,11 +1323,11 @@ function update(dt) {
   if (!duoSplit()) { camera(dt); placeTags(); followCam(); }
   document.body.classList.toggle('split', duoSplit()); $('duo').hidden = !duoSplit();
   W.tuftU.time.value = calm ? 0 : clockT; W.turfU.tm.value = clockT;
-  post.speed += ((me && G.phase === 'play' && !calm ? me.sonic ? 1 : me.boosting ? 0.45 : 0 : 0) - post.speed) * (1 - Math.exp(-5 * dt)); post.flash *= Math.exp(-5 * dt); G.lamp = (G.lamp || 0) * Math.exp(-1.2 * dt); for (const g of W.goals) g.lm.color.copy(g.base).multiplyScalar(1 + G.lamp * (1 + Math.sin(clockT * 26)) * 1.5);
+  post.speed += ((me && !G.watch && G.phase === 'play' && !calm ? me.sonic ? 1 : me.boosting ? 0.45 : 0 : 0) - post.speed) * (1 - Math.exp(-5 * dt)); post.flash *= Math.exp(-5 * dt); G.lamp = (G.lamp || 0) * Math.exp(-1.2 * dt); for (const g of W.goals) g.lm.color.copy(g.base).multiplyScalar(1 + G.lamp * (1 + Math.sin(clockT * 26)) * 1.5);
   $('bReset').hidden = $('bKeep').hidden = G.drill !== 'libre';
   put('bShare', G.drill === 'libre' ? 'BALLON' : G.drill === 'atelier' ? 'REFAIRE' : 'SHARE');
   if (G.drill === 'voltige' && gates[G.n]) gates[G.n].scale.setScalar(1 + 0.035 * Math.sin(clockT * 6));
-  VOIX.frame(); hud(); SND.frame(DUO.on ? duoEngine() : G.watch && me ? G.cars[VIEW.who] || me : me, !G.demo && !G.paused && G.phase !== 'end', G.hype, rivalRush(), !!W.storm, nearEngine());
+  VOIX.frame(); hud(); SND.frame(DUO.on ? duoEngine() : ear(), !G.demo && !G.paused && G.phase !== 'end', G.hype, rivalRush(), !!W.storm, nearEngine());
   MUSIC.frame(SND, G.demo && SET.sound && !document.hidden, SET.volMusic / 100);
 }
 // le navigateur n'autorise le son qu'après un premier geste : la musique du menu démarre alors
