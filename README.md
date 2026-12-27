@@ -81,7 +81,7 @@ Depuis l'accueil, **Championnat** : les huit équipes se rencontrent toutes une 
 
 ## Trophées
 
-32 trophées (bronze, argent, or et un platine) récompensent les premiers buts, les grosses performances, les parcours, la Coupe, le Championnat, le Classé… Une annonce les signale en jeu et la liste est dans **Profil**. Les matchs aux règles spéciales et l'écran partagé ne comptent pas.
+32 trophées (bronze, argent, or et un platine) récompensent les premiers buts, les grosses performances, les parcours, la Coupe, le Championnat, le Classé… Une annonce les signale en jeu et la liste est dans **Profil**. Comme au palmarès, l'écran partagé ne compte pas, ni les matchs en solo aux règles spéciales.
 
 ## Garage et niveaux
 
