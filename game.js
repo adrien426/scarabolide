@@ -79,7 +79,9 @@ function stadeFor(next) { if (SET.stade !== 'hasard') return SET.stade; if (next
 for (const [k, [, opts]] of Object.entries(MUT)) if (!opts.some(o => o[0] === SET[k])) SET[k] = DEF[k];
 if (!['1', '3', '5'].includes(SET.rounds)) SET.rounds = DEF.rounds;
 SET.bind = cleanBind(SET.bind);
-const special = () => Object.keys(RULES).some(k => SET[k] !== RULES[k]) || SET.time === '0';
+// une option sans effet dans le jeu choisi (elle y est masquée) ne change rien au match
+const idle = k => k === 'mSeek' && SET.mode !== 'chercheur' || k === 'mType' && !TYPED.includes(SET.mode) || k === 'mRate' && SET.mode !== 'pouvoirs' && SET.mRumble !== 'oui';
+const special = () => Object.keys(RULES).some(k => !idle(k) && SET[k] !== RULES[k]) || SET.time === '0';
 // les exercices et le menu gardent les règles standard
 function rules(std, o = SET) {
   Object.assign(TUNE, BASE); TUNE.dz = SET.dzDodge; if (std) return;
@@ -561,7 +563,7 @@ function explode(p, team, side, kind) {
   boom.fire(p, GLOWL[team], 1.7, side); fx.fireball(p, 2); fx.burst(p, 150, 55, GLOW[team], 1.2, 0.95, 0.08, 14); fx.burst(p, 100, 32, AMBER, 1, 0.85, 0.08, 18); fx.smoke(p, 30, 16, SMOKE, 1.8, 6, 0.45);
 }
 function demolish(v, by) {
-  v.dead = TUNE.resp; award(by, 'demo', 20); netEv(['demo', G.cars.indexOf(v), G.cars.indexOf(by), NET.tick]); showDemo(v, by);
+  v.dead = TUNE.resp; if (by.team !== v.team) award(by, 'demo', 20); netEv(['demo', G.cars.indexOf(v), G.cars.indexOf(by), NET.tick]); showDemo(v, by);
 }
 function showDemo(v, by) {
   VOIX.demo(v, by); wreck.wreck(v, v.look?.paint ?? v.solo?.c ?? paintOf(v.look, v.team)); v.mesh.visible = false; boom.fire(v.p, GLOWL[v.team], 0.55); fx.fireball(v.p, 1.1); fx.burst(v.p, 60, 18, AMBER, 0.8, 0.5, 0.05); fx.smoke(v.p, 16, 6, SMOKE, 1.4, 2.6, 0.6); SND.puff(0.9, 1800, 0.7, 80, panOf(v.p)); SND.tone(110, 0.5, 'sine', 0.6, 30, 0, panOf(v.p));

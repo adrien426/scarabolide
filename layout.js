@@ -54,6 +54,8 @@ function padEdit(on) {
 // Hors ligne (voir sw.js) : seulement servi par le web ; ouvert depuis un fichier, le jeu s'en passe.
 if ('serviceWorker' in navigator && /^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href)) {
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
-    .then(r => setTimeout(() => r.active?.postMessage({ keep: [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(x => x.name)] }), 1500))
+    .then(r => setTimeout(() => r.active?.postMessage({ keep: [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(x => x.name),
+      // les images des stades, pour choisir aussi sans réseau
+      ...Object.keys(STADES).map(k => new URL(`stades/${k}.jpg`, location.href).href)] }), 1500))
     .catch(() => { /* navigation privée, stockage refusé : le jeu marche comme avant */ });
 }
