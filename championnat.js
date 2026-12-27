@@ -72,7 +72,7 @@ function leagueRecord(mine, theirs) {
     c.res.push(leagueSchedule(c.teams)[next.day].map(p => p.includes('moi') ? oriented(p) : cupSim(p)));
     const rank = leagueTable(c).findIndex(r => r.id === 'moi') + 1, place = `${rank}${rank === 1 ? 're' : 'e'}`;
     if (c.res.length < LEAGUE_DAYS) text = `Journée ${next.day + 1} : ${win ? 'victoire' : 'défaite'}. Ton équipe est ${place} du classement.`;
-    else { leaguePlayoffs(c); text = rank <= 4 ? `Saison régulière finie à la ${place} place : place à la demi-finale !` : `Saison régulière finie à la ${place} place. Les ${leagueName(leagueChampion(c))} remportent le championnat.`; }
+    else { leaguePlayoffs(c); text = rank <= 4 ? `Saison régulière finie à la ${place} place : direction la demi-finale !` : `Saison régulière finie à la ${place} place. Les ${leagueName(leagueChampion(c))} remportent le championnat.`; }
   } else if (next.stage === 'demi') {
     for (const m of c.semi) m.s = m.p.includes('moi') ? oriented(m.p) : cupSim(m.p);
     c.final = { p: c.semi.map(leagueWinner), s: null };

@@ -114,14 +114,14 @@
 
 <section class="screen" id="garage" hidden><div class="panel"><h2>Garage</h2><div id="garageOpts"></div><button data-back data-to="home">Retour</button></div></section>
 
-<section class="screen" id="help" hidden><div class="panel wide"><h2>Commandes</h2><div id="helpScroll"><p class="note install">Pour jouer en plein écran sur téléphone : menu du navigateur, puis « Ajouter à l’écran d’accueil ». Une fois ouvert, le jeu se lance aussi sans réseau (sauf le jeu en ligne).</p><div id="helpKeys"></div><h3>Techniques</h3><div id="helpTech"></div></div><button data-back data-to="home">Retour</button></div></section>
+<section class="screen" id="help" hidden><div class="panel wide"><h2>Commandes</h2><div id="helpScroll"><p class="note install">Pour jouer en plein écran sur téléphone : menu du navigateur, puis « Ajouter à l’écran d’accueil ». Après une première visite, le jeu se lance aussi sans réseau (sauf le jeu en ligne).</p><div id="helpKeys"></div><h3>Techniques</h3><div id="helpTech"></div></div><button data-back data-to="home">Retour</button></div></section>
 
 <div id="trophy" hidden></div>
 <section class="screen" id="stats" hidden><div class="panel"><h2>Profil</h2><div id="statsBody"></div><button data-back data-to="home">Retour</button></div></section>
 
 <section class="screen" id="settings" hidden><div class="panel"><h2>Réglages</h2><div id="settingsBody"></div><button data-back id="setBack">Retour</button></div></section>
 
-<section class="screen" id="credits" hidden><div class="panel"><h2>Crédits</h2><p>Jeu, voitures, stade, sons et effets : créés pour Scarabolide.</p><p>Ballon : d'après « <a href="https://sketchfab.com/3d-models/perfect-football-soccer-ball-b6e6a061f91c477db1a6acb6c0637dd6" target="_blank" rel="noopener">Perfect Football / Soccer ball</a> » de <a href="https://sketchfab.com/anDDDres" target="_blank" rel="noopener">anDDDres</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>, recentré et compressé.</p><p id="modelCredit"></p><p>Moteur : <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, licence MIT. Polices : Barlow, licence OFL.</p><button data-back data-to="settings">Retour</button></div></section>
+<section class="screen" id="credits" hidden><div class="panel"><h2>Crédits</h2><p>Jeu, voitures, stade, sons et effets : créés pour Scarabolide.</p><p>Ballon : d’après « <a href="https://sketchfab.com/3d-models/perfect-football-soccer-ball-b6e6a061f91c477db1a6acb6c0637dd6" target="_blank" rel="noopener">Perfect Football / Soccer ball</a> » de <a href="https://sketchfab.com/anDDDres" target="_blank" rel="noopener">anDDDres</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>, recentré et compressé.</p><p id="modelCredit"></p><p>Moteur : <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, licence MIT. Polices : Barlow, licence OFL.</p><button data-back data-to="settings">Retour</button></div></section>
 
 <section class="screen" id="pause" hidden><div class="panel"><h2 id="pauseT">Pause</h2><div id="pauseBody"></div><div class="foot"><button class="go" data-back id="resume">Reprendre</button><div class="row"><button id="restart">Recommencer</button><button id="pSettings">Réglages</button><button id="quit">Quitter</button></div></div></div></section>
 
@@ -139,7 +139,7 @@
 <p id="notice" role="status" hidden></p>
 <output id="fpsv" hidden></output>
 <div id="load"><img src="icon-192.png" alt="" width="96" height="96"><b>SCARABOLIDE</b><p>Ouverture du stade…</p><i></i></div>
-<div id="fail" hidden><p>Le moteur 3D n'a pas pu démarrer. Vérifie ta connexion et que l'accélération graphique est active, puis recharge la page.</p></div>
+<div id="fail" hidden><p>Le moteur 3D n’a pas pu démarrer. Vérifie ta connexion et que l’accélération graphique est active, puis recharge la page.</p></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>if (!window.THREE) document.getElementById('fail').hidden = false;</script>
