@@ -995,6 +995,11 @@ document.addEventListener('visibilitychange', () => {
   // en arrière-plan le son se tait ; au retour, l'écran reste de nouveau allumé
   if (document.hidden) { VOIX.hush(); SND.ctx?.suspend().catch(() => {}); } else { SND.ctx?.resume().catch(() => {}); if (!G.demo) stayAwake(true); }
 });
+// la manette se débranche (ou n'a plus de pile) en plein match : pause, comme sur console
+addEventListener('gamepaddisconnected', () => {
+  if (G.demo || G.viewing || G.watch || current || G.phase === 'end' || !(DUO.on || device === 'gp')) return;
+  window.onOptions(); $('pauseT').textContent = 'Manette débranchée';
+});
 // iOS ne rend le son qu'à l'occasion d'un appui
 for (const n of ['touchend', 'click', 'keydown']) addEventListener(n, () => { if (SND.ctx && SND.ctx.state !== 'running' && !document.hidden) SND.ctx.resume().catch(() => {}); }, true);
 
