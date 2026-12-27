@@ -13,21 +13,57 @@ const MOODS = {
 // ce qui change d'un stade à l'autre ; `sky: null` laisse varier le ciel
 const STADES = {
   ruche: { name: 'La Ruche', note: 'Les montagnes, le lac et les chalets.', sky: null, ground: [0.058, 0.135, 0.026], rough: 1, tufts: true, line: 0xf4f2ea, dust: [0.2, 0.25, 0.1], shell: 0x0f4b40, trees: 'sapin', count: 3600, chalets: true, lake: 0x10262e, lakeR: 0.09, weather: null, envg: [0.05, 0.1, 0.035], land: [0x4a6b34, 0x27401f, 0x7c7a45], dunes: 0 },
-  givre: { name: 'Pic Givré', note: 'La neige tombe sur la pelouse gelée et les sapins blancs.', sky: 'neige', ground: [0.22, 0.3, 0.44], rough: 0.2, tufts: false, line: 0x08294f, lineW: 1.35, dust: [0.9, 0.95, 1], shell: 0x5b8fa8, trees: 'givre', count: 3000, chalets: true, lake: 0x8fb8c8, lakeR: 0.03, weather: 'neige', envg: [0.3, 0.36, 0.46], land: [0xdfe7ef, 0xaebccb, 0xeef2f6], dunes: 0 },
+  givre: { name: 'Pic Givré', note: 'La neige tombe sur la pelouse gelée et les sapins blancs.', sky: 'neige', ground: [0.22, 0.3, 0.44], rough: 0.2, tufts: false, surf: 'neige', line: 0x08294f, lineW: 1.35, dust: [0.9, 0.95, 1], shell: 0x5b8fa8, trees: 'givre', count: 3000, chalets: true, lake: 0x8fb8c8, lakeR: 0.03, weather: 'neige', envg: [0.3, 0.36, 0.46], land: [0xdfe7ef, 0xaebccb, 0xeef2f6], dunes: 0 },
   marais: { name: 'Marais aux lucioles', note: 'La nuit, la brume et des milliers de lucioles.', sky: 'lucioles', ground: [0.028, 0.07, 0.034], rough: 1, tufts: true, line: 0xbfe8c8, dust: [0.1, 0.18, 0.07], shell: 0x1e3b22, trees: 'mort', count: 1900, chalets: false, lake: 0x0b2018, lakeR: 0.02, weather: 'lucioles', envg: [0.02, 0.06, 0.035], land: [0x263a22, 0x152418, 0x34422a], dunes: 0 },
-  dunes: { name: 'Les Dunes', note: 'Sable brûlant, cactus et vent de sable.', sky: 'dunes', ground: [0.33, 0.19, 0.075], rough: 0.45, tufts: false, line: 0x3b1605, lineW: 1.3, dust: [0.6, 0.42, 0.22], shell: 0x8a3b22, trees: 'cactus', count: 420, chalets: false, lake: null, weather: 'sable', envg: [0.3, 0.19, 0.09], land: [0xc8955a, 0xa9703c, 0xd9ab6c], dunes: 1 },
+  dunes: { name: 'Les Dunes', note: 'Sable brûlant, cactus et vent de sable.', sky: 'dunes', ground: [0.33, 0.19, 0.075], rough: 0.45, tufts: false, surf: 'sable', line: 0x3b1605, lineW: 1.3, dust: [0.6, 0.42, 0.22], shell: 0x8a3b22, trees: 'cactus', count: 420, chalets: false, lake: null, weather: 'sable', envg: [0.3, 0.19, 0.09], land: [0xc8955a, 0xa9703c, 0xd9ab6c], dunes: 1 },
   orage: { name: 'Soir d’orage', note: 'Pluie battante, pelouse luisante, éclairs et tonnerre.', sky: 'orage', ground: [0.045, 0.108, 0.03], rough: 1, tufts: true, line: 0xe8edf4, dust: [0.19, 0.23, 0.12], shell: 0x1b3244, trees: 'sapin', count: 3000, chalets: true, lake: 0x0d1a26, lakeR: 0.03, weather: 'pluie', envg: [0.045, 0.085, 0.06], land: [0x35532c, 0x1e3520, 0x5a5a38], dunes: 0, wet: 1, storm: true }
 };
 const SKY = `
-uniform vec3 sun,zen,hor,anti,glow,cl,cd;uniform float cover,stars;
+uniform vec3 sun,zen,hor,anti,glow,cl,cd;uniform float cover,stars,aurora,water,planet;
 float h3(vec3 p){p=fract(p*vec3(.1031,.1130,.1377));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*ns(p);p=p*2.07+vec3(3.1,1.7,5.3);a*=.5;}return s;}
+// sous la mer : un bleu qui s'éclaircit vers la surface, ses rides vues d'en dessous et des rayons qui descendent
+vec3 merAt(vec3 d){
+  float y=d.y,mu=max(dot(d,sun),0.);
+  vec3 c=mix(anti,hor,smoothstep(-.7,.85,dot(normalize(d.xz+1e-4),normalize(sun.xz))));
+  c=mix(c,zen,smoothstep(0.,.85,y))*(1.-.55*smoothstep(0.,-.12,y));
+  if(y>.04){vec2 q=d.xz/(y+.1)*2.4;float r=abs(fbm(vec3(q+fbm(vec3(q,2.))*.9,.3))-.5);c+=glow*pow(max(0.,1.-r*8.),3.)*.4*smoothstep(.04,.45,y);}
+  float a=atan(d.z-sun.z*.5,d.x-sun.x*.5),ray=pow(ns(vec3(a*11.,1.,0.)),5.)+.6*pow(ns(vec3(a*27.,7.,0.)),6.);
+  return c+glow*(ray*.3*smoothstep(-.02,.3,y)*smoothstep(1.,.4,y)+pow(mu,30.)*.9);
+}
+// les rideaux de l'aurore : verts en bas, violets en haut, striés de rayons
+vec3 auroreAt(vec3 d){
+  float a=atan(d.z,d.x);vec2 r=vec2(cos(a),sin(a));
+  float rais=.3+.7*pow(ns(vec3(r*42.,d.y*2.5)),2.),h=d.y-(.1+.34*fbm(vec3(r*2.6,1.7)));
+  vec3 c=mix(vec3(.04,1.,.42),vec3(.5,.1,.95),smoothstep(0.,.2,h))*smoothstep(-.014,.014,h)*exp(-max(h,0.)*7.5)*smoothstep(.3,.62,fbm(vec3(r*1.4+5.,.4)))*2.2;
+  float h2=d.y-(.3+.3*fbm(vec3(r.yx*3.,8.)));
+  return (c+vec3(.06,.7,.62)*smoothstep(-.02,.03,h2)*exp(-max(h2,0.)*9.)*smoothstep(.35,.7,fbm(vec3(r*2.+11.,2.))))*rais*aurora;
+}
+// une géante bleue et ses anneaux, et des nébuleuses au loin
+vec3 planeteAt(vec3 d,vec3 c){
+  vec3 pd=normalize(vec3(-.3,.34,.9));float R=.19,cm=dot(d,pd);vec3 t=d-pd*cm;float r=length(t)/R;
+  c+=vec3(.1,.025,.16)*pow(fbm(d*2.4),3.)*1.5+vec3(.008,.07,.12)*pow(fbm(d*3.6+7.),3.);
+  vec3 q2=floor(d*520.);c+=vec3(.7,.8,1.)*step(.9962,h3(q2+7.))*.3;
+  if(cm>0.&&r<1.){
+    vec3 n=normalize(t/R-pd*sqrt(1.-r*r));float dif=smoothstep(-.18,.75,dot(n,normalize(sun+vec3(-.2,.3,-.6))));
+    float bande=fbm(vec3(n.y*8.+fbm(n*2.6)*2.,n.x*.7,n.z*.7));
+    vec3 k=mix(vec3(.05,.16,.5),vec3(.42,.62,.86),smoothstep(.36,.62,bande));k=mix(k,vec3(.9,.7,.5),smoothstep(.62,.74,bande));
+    c=k*(.03+1.15*dif)+vec3(.2,.45,1.)*pow(r,7.)*.7*(.2+dif);
+  }
+  vec3 an=normalize(vec3(.22,.94,-.26));float bas=dot(d,an);
+  if(abs(bas)>1e-4){float u=dot(pd,an)/bas;if(u>0.){float rr=length(d*u-pd)/R;
+    if(rr>1.32&&rr<2.15&&(r>=1.||cm<=0.||u<cm)){float grain=.35+.65*ns(vec3(rr*38.,0.,0.)),fente=1.-smoothstep(.02,.0,abs(rr-1.72)-.035);
+      c=mix(c,vec3(.55,.46,.4)*(.5+.6*grain),.82*grain*fente*smoothstep(1.32,1.4,rr)*smoothstep(2.15,2.02,rr));}}}
+  return c;
+}
 vec3 skyAt(vec3 d){
+  if(water>0.)return merAt(d);
   float y=max(d.y,0.),mu=max(dot(d,sun),0.);
   vec3 c=mix(mix(anti,hor,smoothstep(-.7,.85,dot(normalize(d.xz+1e-4),normalize(sun.xz)))),zen,1.-exp(-y*4.2));
   c+=glow*(pow(mu,5.)*.22+pow(mu,40.)*.45+pow(mu,400.)*1.2);
-  if(stars>0.){vec3 q=floor(d*300.);float s=h3(q);c+=vec3(.9,.95,1.)*stars*step(.9982,s)*(s-.9982)*330.*smoothstep(.06,.35,y);}
+  if(stars>0.){vec3 q=floor(d*300.);float s=h3(q);c+=vec3(.9,.95,1.)*stars*step(.9982,s)*(s-.9982)*330.*max(planet,smoothstep(.06,.35,y));}
+  if(planet>0.)c=planeteAt(d,c);
   c+=glow*smoothstep(.99935,.9997,mu)*14.;
   if(d.y>0.){
     vec2 q=d.xz/(d.y+.16);vec3 p=vec3(q*.95+vec2(4.2,1.3),.4);p.xy+=.35*vec2(fbm(p*1.6),fbm(p*1.6+9.));
@@ -35,9 +71,10 @@ vec3 skyAt(vec3 d){
     vec3 k=mix(cd,cl,clamp((n-n2)*3.4+.42,0.,1.));k+=glow*pow(mu,14.)*.6*(1.-a*.6);
     c=mix(c,k,a*.93);
   }
+  if(aurora>0.&&d.y>0.)c+=auroreAt(d);
   return c;
 }`;
-const skyU = {}; for (const k of ['sun', 'zen', 'hor', 'anti', 'glow', 'cl', 'cd']) skyU[k] = { value: new V3() }; skyU.cover = { value: 0.5 }; skyU.stars = { value: 0 };
+const skyU = {}; for (const k of ['sun', 'zen', 'hor', 'anti', 'glow', 'cl', 'cd']) skyU[k] = { value: new V3() }; for (const k of ['cover', 'stars', 'aurora', 'water', 'planet']) skyU[k] = { value: 0 };
 
 // bruit de valeur sur table, identique à chaque partie
 const RN = new Float32Array(65536); { let s = 9301; for (let k = 0; k < 65536; k++) RN[k] = (s = s * 16807 % 2147483647) / 2147483647; }
@@ -55,9 +92,31 @@ const PAN = {
     const { w, M } = this, H = this.H = new Float32Array(w * M), D = this.D = Array.from({ length: M }, (_, j) => 430 * Math.pow(17, j / (M - 1)));
     for (let i = 0; i < w; i++) { const a = ((i + 0.5) / w - 0.5) * 2 * Math.PI, c = Math.cos(a), q = Math.sin(a); for (let j = 0; j < M; j++) H[i * M + j] = this.far(c * D[j], q * D[j], D[j]); }
   },
+  tex2(px, w, h) { this.tex?.dispose(); const t = this.tex = new THREE.DataTexture(px, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return t; },
+  // les mesas : le même relief, taillé en plateaux et en falaises
+  plateaux() { return this.P || (this.P = this.H.map(v => { const f = Math.floor(v / 170), r = v / 170 - f; return (f + smooth(0.74, 0.93, r)) * 170; })); },
+  // l'horizon d'une grande ville : trois rangs d'immeubles aux fenêtres allumées
+  ville(m) {
+    const { w, h, e0, e1 } = this, px = new Uint8Array(w * h * 4), enc = v => Math.min(255, Math.sqrt(v / (1 + v)) * 255), ligne = e => Math.round((e - e0) / (e1 - e0) * h);
+    let s = 4242; const rn = () => (s = s * 16807 % 2147483647) / 2147483647, feux = [[1.7, 1.15, 0.55], [0.5, 1.1, 1.9], [1.8, 0.4, 1.3]];
+    for (const [bas, haut, teinte] of [[0.05, 0.19, 0.5], [0.03, 0.12, 0.3], [0.012, 0.07, 0.14]]) {
+      const corps = [0, 1, 2].map(e => m.hor[e] * teinte * [0.34, 0.3, 0.42][e] + [0.004, 0.004, 0.011][e]);
+      for (let i = 0; i < w;) {
+        const wd = 8 + rn() * 26 | 0, sommet = ligne(bas + rn() * rn() * (haut - bas)), part = 0.05 + rn() * 0.16, graine = rn() * 1000 | 0;
+        for (let x = 0; x < wd; x++) for (let y = 0; y < sommet; y++) {
+          let c = corps; if (x > 0 && x < wd - 1 && x % 3 && y % 4 > 1) { const q = RN[((x / 3 | 0) + (y >> 2) * 37 + graine * 101) & 65535]; if (q < part) c = feux[q < part * 0.6 ? 0 : q < part * 0.85 ? 1 : 2]; }
+          const o = (y * w + (i + x) % w) * 4; px[o] = enc(c[0]); px[o + 1] = enc(c[1]); px[o + 2] = enc(c[2]); px[o + 3] = 255;
+        }
+        i += wd + (rn() < 0.3 ? rn() * 7 | 0 : 0);
+      }
+    }
+    return this.tex2(px, w, h);
+  },
   paint(m) {
+    if (m.mtn === false) return this.tex2(new Uint8Array(64), 4, 4);
+    if (m.mtn === 'ville') return this.ville(m);
     if (!this.H) this.relief();
-    const { w, h, M, H, D, e0, e1 } = this, px = new Uint8Array(w * h * 4), S = new V3(...m.sun).normalize(), k = lin(m.key), sunI = m.stars > 0.9 ? 0.05 : 1.25 + 0.4 * m.leaf, enc = v => Math.sqrt(v / (1 + v)) * 255, col = [0, 0, 0], old = [0, 0, 0];
+    const { w, h, M, D, e0, e1 } = this, H = m.mesa ? this.plateaux() : this.H, px = new Uint8Array(w * h * 4), S = new V3(...m.sun).normalize(), k = lin(m.key), sunI = m.stars > 0.9 ? 0.05 : 1.25 + 0.4 * m.leaf, enc = v => Math.sqrt(v / (1 + v)) * 255, col = [0, 0, 0], old = [0, 0, 0];
     const amb = m.zen.map((v, q) => (v * 1.1 + m.anti[q] * 0.42)), hs = Math.hypot(S.x, S.z), rk = m.rock || [0.2, 0.185, 0.18], wd = m.wood || [0.026, 0.046, 0.022], sn = m.snow || [380, 520];
     for (let i = 0; i < w; i++) {
       const a = ((i + 0.5) / w - 0.5) * 2 * Math.PI, c = Math.cos(a), q = Math.sin(a), iL = (i + w - 1) % w * M, iR = (i + 1) % w * M, mu = smooth(-0.7, 0.85, (c * S.x + q * S.z) / hs), hz = m.hor.map((v, n) => lerp(m.anti[n], v, mu) * 0.92);
@@ -78,7 +137,7 @@ const PAN = {
       }
       for (let r = Math.floor(top) + 1; r < h; r++) { const o = (r * w + i) * 4; px[o] = old[0]; px[o + 1] = old[1]; px[o + 2] = old[2]; }
     }
-    if (this.tex) this.tex.dispose(); const t = this.tex = new THREE.DataTexture(px, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; return t;
+    return this.tex2(px, w, h);
   }
 };
 const dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -122,6 +181,10 @@ vec3 netPush(vec3 q){
   }
   return d;
 }
+`;
+// distance au bord d'une alvéole (pavage hexagonal de largeur 1), pour le sol de métal
+const ALVEOLE = `
+float alveole(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 c=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5,h=vec4(p-c.xy*s,p-(c.zw+.5)*s);vec2 q=abs(dot(h.xy,h.xy)<dot(h.zw,h.zw)?h.xy:h.zw);return .5-max(q.x,dot(q,s*.5));}
 `;
 // bruit doux pour les flaques (sans sinus : le jeu recalcule les mêmes pour les éclaboussures)
 const PUDDLES = `
@@ -168,7 +231,7 @@ function buildWorld(scene, renderer, stade) {
   const root = new THREE.Group(), id = Object.hasOwn(STADES, stade) ? stade : 'ruche', T = STADES[id]; scene.add(root);
   const O = outline(), N = O.length, D = THREE.DoubleSide, F32 = (a, n) => new THREE.Float32BufferAttribute(a, n), S = o => new THREE.MeshStandardMaterial(o);
   const w = { crowdU: { t: { value: 0 }, hype: { value: 0 }, flash: { value: 0 }, ola: { value: -99 } }, pads: [], halos: [], mats: [], mode: AR.mode, grass: !AR.hoop && AR.mode !== 'hockey' && !AR.tiles && !AR.pit, word: AR.hoop ? 'PANIER !' : 'BUT !' };
-  w.root = root; w.stade = id; w.tuftsOn = w.grass && T.tufts;
+  w.root = root; w.stade = id; w.tuftsOn = w.grass && T.tufts; w.anim = [];
   // éjection : le plateau flotte au-dessus de tout le stade, qu'on descend d'un étage ; ni parois ni pelouse
   const stage = AR.pit ? new THREE.Group() : root; if (AR.pit) { stage.position.y = -32; root.add(stage); }
   const walls = new THREE.Group(); walls.visible = !AR.pit; root.add(walls);
@@ -193,13 +256,13 @@ function buildWorld(scene, renderer, stade) {
   const turf = new THREE.TextureLoader().load(ASSETS.turf); turf.wrapS = turf.wrapT = THREE.RepeatWrapping;
   const blades = canvasTex(512, 512, (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 12000; k++) { const x = Math.random() * 512, y = Math.random() * 512, l = 6 + Math.random() * 13, a = Math.random() * 6.28, v = 20 + Math.pow(Math.random(), 1.3) * 235 | 0; g.strokeStyle = `rgba(${v},${v},${v},.75)`; g.lineWidth = 0.8 + Math.random() * 1.3; for (const ox of [0, -512]) for (const oy of [0, -512]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke(); } } }, true, true);
   const tU = { turf: { value: turf }, bl: { value: blades }, cA: { value: lin(TEAMS[0].c) }, cB: { value: lin(TEAMS[1].c) }, gC: { value: new V3(...T.ground) }, rg: { value: T.rough }, wet: { value: T.wet || 0 }, tm: { value: 0 },
-    surf: { value: id === 'givre' ? 1 : id === 'dunes' ? 2 : 0 }, str: { value: id === 'givre' || id === 'dunes' ? 0 : 1 }, skyT: { value: skyRT.texture }, lampC: { value: new THREE.Color() }, gA: { value: lin(TEAMS[0].glow, 2.6) }, gB: { value: lin(TEAMS[1].glow, 2.6) } };
+    surf: { value: { neige: 1, sable: 2, metal: 3, fond: 4, cendre: 5 }[T.surf] || 0 }, str: { value: T.surf ? 0 : 1 }, skyT: { value: skyRT.texture }, lampC: { value: new THREE.Color() }, gA: { value: lin(TEAMS[0].glow, 2.6) }, gB: { value: lin(TEAMS[1].glow, 2.6) } };
   w.turfU = tU; w.wet = !!(T.wet && w.grass);
-  const grassMat = S({ color: 0xffffff, roughness: 0.93, metalness: 0 });
+  const grassMat = S({ color: 0xffffff, roughness: T.surf === 'metal' ? 0.86 : 0.93, metalness: T.surf === 'metal' ? 0.5 : 0 });
   grassMat.onBeforeCompile = s => {
     Object.assign(s.uniforms, tU);
     s.vertexShader = 'varying vec3 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-    s.fragmentShader = 'varying vec3 vW;uniform sampler2D turf,bl,skyT;uniform float wet,tm,surf;uniform vec3 lampC,gA,gB;\n' + TURF + PUDDLES + MIRROR() + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,mix(.66,.3,pud),wet);')
+    s.fragmentShader = 'varying vec3 vW;uniform sampler2D turf,bl,skyT;uniform float wet,tm,surf;uniform vec3 lampC,gA,gB;\n' + TURF + PUDDLES + ALVEOLE + MIRROR() + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,mix(.66,.3,pud),wet);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(viewMatrix*vec4(-bump.x,0.,-bump.y,0.)).xyz);')
       // l'eau a son propre reflet (plus bas) : sans cela, le reflet d'ambiance s'y ajoute et fait des taches claires
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance*=1.-.85*pud-.4*film*(1.-pud);')
@@ -214,7 +277,7 @@ function buildWorld(scene, renderer, stade) {
       vec2 w=vW.xz;vec3 ta=(texture2D(turf,w*.05).rgb-vec3(.183,.323,.157)),tb=(texture2D(turf,w.yx*.017+.31).rgb-vec3(.183,.323,.157));
       float ba=texture2D(bl,w*.55).r,bb=texture2D(bl,w.yx*.13+.2).r,bc=texture2D(bl,w*.031).r,bd=texture2D(bl,w*1.9+.37).r;
       float cd=distance(cameraPosition,vW),nr=1.-smoothstep(7.,28.,cd);
-      diffuseColor.rgb=gC*(1.+(ta+tb*1.4)*7.*rg)*mix(1.,.3+1.4*ba,rg)*mix(1.,.55+.9*bb,rg)*mix(1.,.6+.8*bc,.4+.6*rg)*mix(1.,.6+.8*bd,nr*rg)*tint(w);
+      diffuseColor.rgb=gC*max(vec3(.04),1.+(ta+tb*1.4)*7.*rg)*mix(1.,.3+1.4*ba,rg)*mix(1.,.55+.9*bb,rg)*mix(1.,.6+.8*bc,.4+.6*rg)*mix(1.,.6+.8*bd,nr*rg)*tint(w);
       // usure d'un vrai terrain : la terre affleure devant les buts et au centre
       float wg=max(1.-length(vec2(max(abs(w.x)-${(AR.GW * 0.6).toFixed(1)},0.)/9.,(abs(w.y)-${(AR.L - 7).toFixed(1)})/9.)),.8-length(w)/11.);
       float wear=clamp(wg,0.,1.)*smoothstep(.34,.62,bb*.5+bc*.3+ba*.3)*step(.9,rg);
@@ -222,7 +285,21 @@ function buildWorld(scene, renderer, stade) {
       // vue de loin et en rasant, l'herbe renvoie plus de lumière
       float gz=1.-clamp((cameraPosition.y-vW.y)/max(cd,.001),0.,1.);diffuseColor.rgb*=1.+.14*gz*gz*gz*rg;
       float pud=0.,film=0.;vec2 bump=vec2(0.);
-      if(surf>1.5){ // le sable : rides de vent, grain et grandes nappes plus claires
+      if(surf>4.5){ // la cendre : du basalte fissuré où rougeoie la lave
+        float c=vn2(w*.085)*.7+vn2(w*.3+4.)*.3,fente=(1.-smoothstep(.002,.012,abs(c-.5)))*mix(1.,.3,smoothstep(8.,48.,wallD(w)));
+        diffuseColor.rgb*=1.+.6*(vn2(w*.5)-.5)+.6*(h2(floor(w*7.))-.5)*smoothstep(30.,8.,cd);
+        totalEmissiveRadiance+=vec3(1.,.2,.015)*fente*(.34+.2*sin(tm*1.7+vn2(w*.05)*9.));
+      }else if(surf>3.5){ // le fond marin : sable ridé, et les reflets de la surface qui dansent dessus
+        float ph=dot(w,vec2(1.1,.5))+vn2(w*.2)*5.,fade=smoothstep(100.,20.,cd);
+        diffuseColor.rgb*=1.+.12*sin(ph)*fade+.35*(vn2(w*.05)-.5)+.3*(h2(floor(w*9.))-.5)*smoothstep(30.,8.,cd);
+        vec2 q=w*.2;float c1=abs(sin(q.x+1.6*sin(q.y*.9+tm*.55)+tm*.4)+sin(q.y*1.1-tm*.45+1.4*sin(q.x*1.3-tm*.3)));
+        totalEmissiveRadiance+=vec3(.1,.38,.4)*pow(max(0.,1.-c1),4.)*.75;
+        bump=vec2(.89,.4)*cos(ph)*.16*fade;
+      }else if(surf>2.5){ // le métal : de grandes alvéoles aux joints lumineux
+        float e=alveole(w*.11);
+        diffuseColor.rgb*=(1.+.5*(vn2(w*.8)-.5)*smoothstep(50.,10.,cd)+.35*(vn2(w*.06)-.5))*mix(.3,1.,smoothstep(.02,.045,e));
+        totalEmissiveRadiance+=vec3(.03,.34,.5)*(1.-smoothstep(.008,.022,e))*(.6+.4*sin(tm*1.6-length(w)*.09))*smoothstep(190.,25.,cd);
+      }else if(surf>1.5){ // le sable : rides de vent, grain et grandes nappes plus claires
         vec2 wd=vec2(.86,.5);float ph=dot(w,wd)*1.7+vn2(w*.23)*5.+vn2(w*.61)*1.6,fade=smoothstep(130.,25.,cd);
         diffuseColor.rgb*=1.+(.15*sin(ph)+.06*sin(ph*3.1+vn2(w*1.7)*4.)*smoothstep(45.,12.,cd))*fade+.2*(vn2(w*.035)-.5)+.24*(h2(floor(w*11.))-.5)*smoothstep(30.,8.,cd);
         bump=wd*cos(ph)*.3*fade;
@@ -541,23 +618,47 @@ function buildWorld(scene, renderer, stade) {
   w.show = makeShow(w, stage, seats, !AR.pit);
 
   // ---------- paysage ----------
-  const terr = (x, z) => { const r = Math.hypot(x, z); let h = -2 + smooth(280, 440, r) * 9 * vn(x * 0.03, z * 0.03) + smooth(380, 800, r) * (8 + 62 * vn(x * 0.009 + 3, z * 0.009)) + T.dunes * smooth(250, 330, r) * 10 * Math.abs(Math.sin(x * 0.017 + 2.2 * Math.sin(z * 0.012))); const d = Math.hypot((x + 100) * 0.72, Math.max(0, 460 - z) + Math.max(0, z - 610)); return lerp(-9, h, smooth(130, 210, d)); };
+  const hills = T.hills ?? 1, terr = (x, z) => { const r = Math.hypot(x, z); let h = -2 + hills * (smooth(280, 440, r) * 9 * vn(x * 0.03, z * 0.03) + smooth(380, 800, r) * (8 + 62 * vn(x * 0.009 + 3, z * 0.009))) + T.dunes * smooth(250, 330, r) * 10 * Math.abs(Math.sin(x * 0.017 + 2.2 * Math.sin(z * 0.012)));
+    // lagon : des îlots au milieu de l'eau ; cratère : des rivières de lave
+    if (T.sea && vn(x * 0.012 + 8, z * 0.012) < 0.55) h = lerp(h, -9, smooth(318, 352, r) * (1 - smooth(640, 760, r)));
+    if (T.lava) h -= 6 * smooth(0.1, 0.02, Math.abs(vn(x * 0.011 + 4, z * 0.011) - 0.5)) * smooth(232, 256, r);
+    const d = Math.hypot((x + 100) * 0.72, Math.max(0, 460 - z) + Math.max(0, z - 610)); return lerp(-9, h, smooth(130, 210, d)); };
   const NA = 160, NR = 30, tpz = [], tcl = [], tix = [], cG = lin(T.land[0]), cF = lin(T.land[1]), cM = lin(T.land[2]);
   for (let i = 0; i <= NA; i++) for (let j = 0; j <= NR; j++) { const a = i / NA * Math.PI * 2, r = 200 * Math.pow(880 / 200, j / NR), x = Math.cos(a) * r, z = Math.sin(a) * r; tpz.push(x, terr(x, z), z); const c = cF.clone().lerp(cG, smooth(0.3, 0.7, vn(x * 0.05, z * 0.05))).lerp(cM, 0.5 * smooth(0.55, 0.8, vn(x * 0.09 + 4, z * 0.09))); tcl.push(c.r, c.g, c.b); }
   for (let i = 0; i < NA; i++) for (let j = 0; j < NR; j++) { const a = i * (NR + 1) + j; tix.push(a, a + NR + 1, a + 1, a + 1, a + NR + 1, a + NR + 2); }
-  const teg = new THREE.BufferGeometry(); teg.setAttribute('position', F32(tpz, 3)); teg.setAttribute('color', F32(tcl, 3)); teg.setIndex(tix); teg.computeVertexNormals(); if (teg.attributes.normal.getY(40) < 0) { teg.setIndex(tix.map((_, k) => tix[k - k % 3 + [0, 2, 1][k % 3]])); teg.computeVertexNormals(); } stage.add(new THREE.Mesh(teg, S({ vertexColors: true, roughness: 1 })));
-  if (T.lake !== null) { const lake = new THREE.Mesh(new THREE.PlaneGeometry(1300, 700), S({ color: lin(T.lake), roughness: T.lakeR, metalness: 0.05 })); lake.rotation.x = -Math.PI / 2; lake.position.set(-100, -4.2, 620); stage.add(lake); }
-  // arbres du stade : silhouette peinte sur deux plans croisés
-  const fir = canvasTex(256, 512, g => { if (T.trees === 'mort') return paintDeadTree(g); if (T.trees === 'cactus') return paintCactus(g); let s = 77; const rn = () => (s = s * 16807 % 2147483647) / 2147483647; g.strokeStyle = '#2b2018'; g.lineWidth = 9; g.beginPath(); g.moveTo(128, 512); g.lineTo(128, 60); g.stroke(); g.lineCap = 'round'; for (let k = 0; k < 2600; k++) { const f = Math.pow(k / 2600, 0.72), y = 14 + f * 462, W0 = 4 + f * 104 * (0.8 + 0.2 * Math.sin(f * 46)), m = rn() < 0.5 ? -1 : 1, a = rn(), x = 128 + m * W0 * a * 0.8, l = 7 + f * 20 * rn(), v = 20 + 46 * a * rn() + (m < 0 ? 12 : 0); g.lineWidth = 1.6 + rn() * 2.4; g.strokeStyle = `rgb(${v * 0.62 | 0},${v + 22 | 0},${v * 0.55 | 0})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + m * l * 0.7, y + 2, x + m * l, y + l * 0.5); g.stroke(); } if (T.trees === 'givre') snowOn(g); });
-  const trg = new THREE.BufferGeometry(), tq = [], tu = [], tj = []; for (const [cx, cz] of [[1, 0], [0, 1]]) { const o = tq.length / 3; for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { tq.push(a * cx * 3.4, b * 13.6 - 0.4, a * cz * 3.4); tu.push(a / 2 + 0.5, b); } tj.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  const teg = new THREE.BufferGeometry(); teg.setAttribute('position', F32(tpz, 3)); teg.setAttribute('color', F32(tcl, 3)); teg.setIndex(tix); teg.computeVertexNormals(); if (teg.attributes.normal.getY(40) < 0) { teg.setIndex(tix.map((_, k) => tix[k - k % 3 + [0, 2, 1][k % 3]])); teg.computeVertexNormals(); } const sol = new THREE.Mesh(teg, S({ vertexColors: true, roughness: 1 })); if (!T.noLand) stage.add(sol);
+  if (T.lava) {
+    // une mer de lave sous la roche : des croûtes sombres séparées par des veines incandescentes, qui dérivent
+    const lave = canvasTex(512, 512, g => { g.fillStyle = '#ff6a12'; g.fillRect(0, 0, 512, 512); for (let k = 0; k < 420; k++) { const x = Math.random() * 512, y = Math.random() * 512, r = 9 + Math.random() * 30; g.fillStyle = `rgb(${40 + Math.random() * 90 | 0},${6 + Math.random() * 14 | 0},4)`; for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * (0.5 + (k % 5) * 0.12), k, 0, 7); g.fill(); } } for (let k = 0; k < 160; k++) { g.fillStyle = '#ffd25a'; g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3); } }, true);
+    lave.repeat.set(14, 14); const l = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), new THREE.MeshBasicMaterial({ map: lave, color: new THREE.Color(2.4, 2.4, 2.4) })); l.rotation.x = -Math.PI / 2; l.position.y = -5; stage.add(l);
+    w.anim.push(t => lave.offset.set(t * 0.004, t * 0.0026));
+  } else if (T.lake !== null) { const lake = new THREE.Mesh(new THREE.PlaneGeometry(...T.sea ? [2600, 2600] : [1300, 700]), S({ color: lin(T.lake), roughness: T.lakeR, metalness: 0.05 })); lake.rotation.x = -Math.PI / 2; lake.position.set(T.sea ? 0 : -100, -4.2, T.sea ? 0 : 620); stage.add(lake); }
+  // plantes du stade : des silhouettes peintes sur deux plans croisés, une série par espèce
+  const sapin = (kind, g) => { if (kind === 'mort') return paintDeadTree(g); if (kind === 'cactus') return paintCactus(g); let s = 77; const rn = () => (s = s * 16807 % 2147483647) / 2147483647; g.strokeStyle = '#2b2018'; g.lineWidth = 9; g.beginPath(); g.moveTo(128, 512); g.lineTo(128, 60); g.stroke(); g.lineCap = 'round'; for (let k = 0; k < 2600; k++) { const f = Math.pow(k / 2600, 0.72), y = 14 + f * 462, W0 = 4 + f * 104 * (0.8 + 0.2 * Math.sin(f * 46)), m = rn() < 0.5 ? -1 : 1, a = rn(), x = 128 + m * W0 * a * 0.8, l = 7 + f * 20 * rn(), v = 20 + 46 * a * rn() + (m < 0 ? 12 : 0); g.lineWidth = 1.6 + rn() * 2.4; g.strokeStyle = `rgb(${v * 0.62 | 0},${v + 22 | 0},${v * 0.55 | 0})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + m * l * 0.7, y + 2, x + m * l, y + l * 0.5); g.stroke(); } if (kind === 'givre') snowOn(g); };
+  const sortes = T.trees ? [].concat(T.trees) : [], tw = T.tw || 3.4, th = T.th || 13.6;
+  const trg = new THREE.BufferGeometry(), tq = [], tu = [], tj = []; for (const [cx, cz] of [[1, 0], [0, 1]]) { const o = tq.length / 3; for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { tq.push(a * cx * tw, b * th - 0.4, a * cz * tw); tu.push(a / 2 + 0.5, b); } tj.push(o, o + 1, o + 2, o, o + 2, o + 3); }
   trg.setAttribute('position', F32(tq, 3)); trg.setAttribute('normal', F32(tq.map((_, k) => [0.25, 0.94, 0.25][k % 3]), 3)); trg.setAttribute('uv', F32(tu, 2)); trg.setIndex(tj);
-  const tr = [], du = new THREE.Object3D(); for (let k = 0; k < 40000 && tr.length < T.count; k++) { const a = Math.random() * 6.283, r = 250 + 560 * Math.pow(Math.random(), 0.9), x = Math.cos(a) * r, z = Math.sin(a) * r, h = terr(x, z); if (h < -2.8 || (Math.abs(x) < 232 && Math.abs(z) < 262) || vn(x * 0.022 + 5, z * 0.022) < 0.58 - smooth(300, 560, r) * 0.42) continue; tr.push([x, h, z]); }
-  const firM = new THREE.MeshLambertMaterial({ map: fir, alphaTest: 0.4, side: D }); firM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(/gl_FrontFacing/g, 'true'); };
-  const trees = w.trees = new THREE.InstancedMesh(trg, firM, tr.length); trees.frustumCulled = false;
-  tr.forEach((p, k) => { du.position.set(...p); du.rotation.y = Math.random() * 6; const s = (0.65 + Math.random() * 0.75) * (T.trees === 'cactus' ? 0.55 : 1); du.scale.set(s, s * (0.85 + Math.random() * 0.45), s); du.updateMatrix(); trees.setMatrixAt(k, du.matrix); trees.setColorAt(k, new THREE.Color().setScalar(0.75 + Math.random() * 0.7)); }); stage.add(trees);
+  const tr = [], du = new THREE.Object3D();
+  // les géantes viennent en tête de liste : une qualité réduite ne les enlève pas
+  if (T.giants && sortes.length) { const [n, de, a] = T.giants; for (let k = 0; tr.length < n && k < 400; k++) { const x = (Math.random() - 0.5) * 330, z = (tr.length % 2 ? 1 : -1) * (272 + Math.random() * 75), h = terr(x, z); if (h > -3.4) tr.push([x, h, z, de + Math.random() * (a - de)]); } }
+  for (let k = 0; k < 40000 && tr.length < T.count; k++) { const a = Math.random() * 6.283, r = 250 + 560 * Math.pow(Math.random(), 0.9), x = Math.cos(a) * r, z = Math.sin(a) * r, h = terr(x, z); if (h < -2.8 || (Math.abs(x) < 232 && Math.abs(z) < 262) || vn(x * 0.022 + 5, z * 0.022) < 0.58 - smooth(300, 560, r) * 0.42) continue; tr.push([x, h, z]); }
+  w.treeSets = sortes.map((kind, i) => {
+    const liste = tr.filter((_, k) => k % sortes.length === i); if (!liste.length) return null;
+    let graine = 977 + i * 131; const rn = () => (graine = graine * 16807 % 2147483647) / 2147483647, H = Math.round(256 * th / (2 * tw));
+    const map = PLANTES[kind] ? canvasTex(256, H, g => PLANTES[kind](g, 256, H, rn)) : canvasTex(256, 512, g => sapin(kind, g));
+    // les plantes lumineuses (champignons, cristaux) ne dépendent pas de la lumière du stade
+    const luit = T.glow && (!T.glowKinds || T.glowKinds.includes(kind)), mat = luit ? new THREE.MeshBasicMaterial({ map, alphaTest: 0.4, side: D, color: new THREE.Color().setScalar(T.glow) }) : new THREE.MeshLambertMaterial({ map, alphaTest: 0.4, side: D });
+    if (!luit) mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(/gl_FrontFacing/g, 'true'); };
+    const mesh = new THREE.InstancedMesh(trg, mat, liste.length); mesh.frustumCulled = false;
+    liste.forEach((p, k) => { du.position.set(p[0], p[1], p[2]); du.rotation.y = Math.random() * 6; const e = (p[3] || 0.65 + Math.random() * 0.75) * (kind === 'cactus' ? 0.55 : 1); du.scale.set(e, e * (0.85 + Math.random() * 0.45), e); du.updateMatrix(); mesh.setMatrixAt(k, du.matrix); mesh.setColorAt(k, new THREE.Color().setScalar(0.75 + Math.random() * 0.7)); });
+    stage.add(mesh); return mesh;
+  }).filter(Boolean);
   // chalets au bord du lac
   const ch = [[-290, 265, 0.6], [-350, 238, 1.4], [250, 298, -0.7], [322, 330, -1.2], [-276, -332, 2.3], [190, -362, 3.4]], cg = unpack(ASSETS.chalet), vg = unpack(ASSETS.vitres), cI = new THREE.InstancedMesh(cg, S({ vertexColors: true, roughness: 0.9, side: D }), ch.length), wM = w.winM = new THREE.MeshBasicMaterial({ side: D }), vI = new THREE.InstancedMesh(vg, wM, ch.length);
   ch.forEach(([x, z, r], k) => { du.position.set(x, Math.max(terr(x, z), -2.5) - 0.2, z); du.rotation.y = r; du.scale.setScalar(2.3); du.updateMatrix(); cI.setMatrixAt(k, du.matrix); vI.setMatrixAt(k, du.matrix); }); if (T.chalets) stage.add(cI, vI);
+
+  let graine = 31337; const hasard = () => (graine = graine * 16807 % 2147483647) / 2147483647;
+  for (const nom of T.decor || []) DECORS[nom]({ stage, terr, T, S, w, rn: hasard });
 
   // ---------- plots de nectar ----------
   const dm = S({ color: lin(0x1c1e23), roughness: 0.4, metalness: 0.75 }), amb = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.3, 1.05, 0.14) });
@@ -573,6 +674,7 @@ function buildWorld(scene, renderer, stade) {
   const dots = inst(dotG, new THREE.MeshBasicMaterial({ map: poolT, color: new THREE.Color(0.34, 0.14, 0.02), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), small);
   bigs.forEach((p, k) => w.pads.push({ p, k, top: topB, big: true, step: 9 })); small.forEach((p, k) => w.pads.push({ p, k, top: topS, step: 9 }));
   w.stepPads = (t, eye) => {
+    for (const f of w.anim) f(t);
     for (const e of w.pads) {
       // vidé, le plot reste visible et se remplit peu à peu avant de se rallumer
       const on = e.p.t <= 0, step = on ? 9 : clamp(Math.floor((1 - e.p.t / (e.big ? 10 : 4)) * 9), 0, 8);
@@ -592,7 +694,7 @@ function buildWorld(scene, renderer, stade) {
 
   // ---------- ambiance ----------
   w.setMood = id => {
-    const m = w.mood = MOODS[id] || MOODS.couchant; skyU.sun.value.set(...m.sun).normalize(); for (const k of ['zen', 'hor', 'anti', 'glow', 'cl', 'cd']) skyU[k].value.set(...m[k]); skyU.cover.value = m.cover; skyU.stars.value = m.stars;
+    const m = w.mood = MOODS[id] || MOODS.couchant; skyU.sun.value.set(...m.sun).normalize(); for (const k of ['zen', 'hor', 'anti', 'glow', 'cl', 'cd']) skyU[k].value.set(...m[k]); for (const k of ['cover', 'stars', 'aurora', 'water', 'planet']) skyU[k].value = m[k] || 0;
     const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(skyRT); renderer.render(bakeS, bakeC); renderer.setRenderTarget(null); domeMat.uniforms.map.value = skyRT.texture; domeMat.uniforms.mtn.value = PAN.paint(m);
     eG.material.color.setRGB(...T.envg).multiplyScalar(0.6 + m.flood * 0.5); eL.color.setScalar(4 + 9 * m.flood); eD.color.setRGB(0.05, 0.055, 0.07); renderer.toneMapping = tm;
     if (w.env) w.env.dispose(); w.env = pm.fromScene(envS, 0.012); scene.environment = w.env.texture;
@@ -637,24 +739,36 @@ function snowOn(g) {
 }
 
 // ---------- le temps qu'il fait ----------
-// Neige et sable tombent ou filent dans une boîte qui suit la caméra et se referme sur elle-même ; les lucioles dansent
-// autour du terrain. Tout est animé sur la carte graphique à partir d'une graine par point.
+// Neige, sable, pétales, feuilles, cendres ou bulles vivent dans une boîte qui suit la caméra et se referme sur
+// elle-même ; les lucioles dansent autour du terrain. Tout est animé sur la carte graphique à partir d'une graine par point.
 function weather(kind) {
   if (kind === 'pluie') return rain();
-  const n = { neige: 2600, sable: 1600, lucioles: 320 }[kind], seed = new Float32Array(n * 4);
+  const n = { neige: 2600, sable: 1600, lucioles: 320, petales: 1500, feuilles: 650, pollen: 480, spores: 520, bulles: 600, cendres: 1100 }[kind], seed = new Float32Array(n * 4);
   for (let k = 0; k < seed.length; k++) seed[k] = Math.random();
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
   const U = { t: { value: 0 }, eye: { value: new V3() }, h: { value: 600 } };
+  const chute = (box, vy, x, z) => `vec3 box=vec3(${box});vec3 p=seed.xyz*box;p.y+=t*${vy};p.x+=${x};p.z+=${z};p.y=mod(p.y,box.y);p.xz=mod(p.xz-eye.xz+box.xz*.5,box.xz)+eye.xz-box.xz*.5;`;
   const move = {
     neige: 'vec3 box=vec3(90.,34.,90.);vec3 p=seed.xyz*box;p.y-=t*(2.6+2.8*seed.w);p.x+=sin(t*.7+seed.w*20.)*1.4+t*1.1;p.z+=cos(t*.5+seed.x*20.)*1.1;p.y=mod(p.y,box.y);p.xz=mod(p.xz-eye.xz+box.xz*.5,box.xz)+eye.xz-box.xz*.5;float size=.08+.09*seed.w;float a=.92*smoothstep(44.,30.,length(p.xz-eye.xz));',
     sable: 'vec3 box=vec3(96.,7.,96.);vec3 p=seed.xyz*box;p.y=seed.y*seed.y*box.y+sin(t*2.+seed.w*30.)*.3;p.x+=t*(15.+11.*seed.w);p.z+=sin(t*.9+seed.x*25.)*2.+t*3.;p.xz=mod(p.xz-eye.xz+box.xz*.5,box.xz)+eye.xz-box.xz*.5;float size=.05+.07*seed.w;float a=.55*smoothstep(46.,24.,length(p.xz-eye.xz));',
-    lucioles: 'vec3 p=vec3((seed.x-.5)*250.,.6+seed.y*seed.y*13.,(seed.z-.5)*370.);p+=vec3(sin(t*.4+seed.w*40.),sin(t*.9+seed.x*30.)*.5,cos(t*.33+seed.y*50.))*2.4;float size=.34+.26*seed.w;float a=pow(.5+.5*sin(t*(1.2+seed.w*2.)+seed.x*44.),3.);'
+    lucioles: 'vec3 p=vec3((seed.x-.5)*250.,.6+seed.y*seed.y*13.,(seed.z-.5)*370.);p+=vec3(sin(t*.4+seed.w*40.),sin(t*.9+seed.x*30.)*.5,cos(t*.33+seed.y*50.))*2.4;float size=.34+.26*seed.w;float a=pow(.5+.5*sin(t*(1.2+seed.w*2.)+seed.x*44.),3.);',
+    petales: chute('80.,26.,80.', '-(.9+.8*seed.w)', 'sin(t*1.1+seed.w*30.)*1.6+t*.9', 'cos(t*.8+seed.x*24.)*1.3') + 'float size=.21+.15*seed.w;float a=.95*smoothstep(40.,26.,length(p.xz-eye.xz));',
+    feuilles: chute('84.,28.,84.', '-(1.3+1.1*seed.w)', 'sin(t*.9+seed.w*30.)*2.4+t*1.4', 'cos(t*.7+seed.x*24.)*1.7') + 'float size=.26+.2*seed.w;float a=.97*smoothstep(42.,28.,length(p.xz-eye.xz));',
+    pollen: chute('70.,16.,70.', '(.18+sin(seed.w*50.)*.2)', 'sin(t*.35+seed.z*40.)*2.5+t*.5', 'cos(t*.3+seed.x*33.)*2.5') + 'float size=.07+.06*seed.w;float a=.8*(.6+.4*sin(t*2.+seed.w*50.))*smoothstep(36.,20.,length(p.xz-eye.xz));',
+    spores: chute('80.,20.,80.', '(.45+.7*seed.w)', 'sin(t*.6+seed.z*40.)*2.', 'cos(t*.5+seed.x*33.)*2.') + 'float size=.11+.15*seed.w;float a=.85*(.55+.45*sin(t*1.6+seed.w*40.))*smoothstep(42.,24.,length(p.xz-eye.xz));',
+    bulles: chute('84.,30.,84.', '(1.6+1.9*seed.w)', 'sin(t*2.2+seed.z*40.)*.35', 'cos(t*2.+seed.x*33.)*.35') + 'float size=.1+.3*seed.w*seed.w;float a=.85*smoothstep(42.,26.,length(p.xz-eye.xz))*smoothstep(0.,2.,p.y);',
+    cendres: chute('86.,30.,86.', '-(.5+.9*seed.w)', 'sin(t*.8+seed.w*30.)*1.8+t*1.6', 'cos(t*.6+seed.x*24.)*1.5') + 'float size=.07+.1*seed.w;float a=.9*smoothstep(44.,28.,length(p.xz-eye.xz));'
   }[kind];
-  const color = { neige: 'vec3(.94,.96,1.)', sable: 'vec3(.87,.66,.42)', lucioles: 'vec3(.82,1.,.34)' }[kind];
+  const color = { neige: 'vec3(.94,.96,1.)', sable: 'vec3(.87,.66,.42)', lucioles: 'vec3(.82,1.,.34)', petales: 'mix(vec3(1.,.6,.77),vec3(1.,.91,.95),vS)', feuilles: 'mix(vec3(.66,.13,.03),vec3(1.,.6,.07),vS)', pollen: 'vec3(1.,.85,.34)', spores: 'mix(vec3(.3,.95,1.),vec3(.9,.45,1.),vS)', bulles: 'vec3(.8,.97,1.)', cendres: 'vS>.84?vec3(1.6,.5,.06):vec3(.33,.29,.27)' }[kind];
+  // les pétales et les feuilles tournent sur eux-mêmes, les bulles sont des anneaux avec un reflet
+  const lueur = kind === 'lucioles' || kind === 'spores' || kind === 'pollen';
+  const forme = kind === 'petales' || kind === 'feuilles' ? 'vec2 u=gl_PointCoord-.5;float c=cos(vR),s=sin(vR);u=mat2(c,s,-s,c)*u;u.y*=1.7+.8*sin(vR*1.7);float d=length(u);if(d>.5)discard;float m=smoothstep(.5,.36,d);'
+    : kind === 'bulles' ? 'float d=length(gl_PointCoord-.5);if(d>.5)discard;float m=smoothstep(.5,.43,d)*(.14+.86*smoothstep(.28,.45,d))+.75*smoothstep(.13,.04,length(gl_PointCoord-vec2(.36,.34)));'
+      : `float d=length(gl_PointCoord-.5);if(d>.5)discard;float m=smoothstep(.5,${kind === 'lucioles' || kind === 'spores' ? '.05' : '.2'},d);`;
   const points = new THREE.Points(geo, new THREE.ShaderMaterial({
-    uniforms: U, transparent: true, depthWrite: false, blending: kind === 'lucioles' ? THREE.AdditiveBlending : THREE.NormalBlending,
-    vertexShader: `attribute vec4 seed;uniform float t,h;uniform vec3 eye;varying float vA;void main(){${move}vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=size*projectionMatrix[1][1]*h*.5/max(.6,-mv.z);vA=a*smoothstep(1.,4.,-mv.z);}`,
-    fragmentShader: `varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(${color},vA*smoothstep(.5,${kind === 'lucioles' ? '.05' : '.2'},d));}`
+    uniforms: U, transparent: true, depthWrite: false, blending: lueur ? THREE.AdditiveBlending : THREE.NormalBlending,
+    vertexShader: `attribute vec4 seed;uniform float t,h;uniform vec3 eye;varying float vA,vS,vR;void main(){${move}vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=size*projectionMatrix[1][1]*h*.5/max(.6,-mv.z);vA=a*smoothstep(1.,4.,-mv.z);vS=seed.w;vR=seed.x*6.28+t*(1.+seed.y*2.6);}`,
+    fragmentShader: `varying float vA,vS,vR;void main(){${forme}gl_FragColor=vec4(${color},vA*m);}`
   }));
   points.frustumCulled = false; points.renderOrder = 6;
   return { points, count: n, update(t, eye, h) { U.t.value = t; U.eye.value.copy(eye); U.h.value = h; } };

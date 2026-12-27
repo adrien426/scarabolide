@@ -214,7 +214,7 @@ function makeShow(w, stage, seats, goals) {
       cable.head.position.lerp(aim, 1 - Math.exp(-1.3 * dt)); cable.head.rotation.y = Math.atan2(ball.x - cable.head.position.x, ball.z - cable.head.position.z); cable.led.visible = t % 1.2 < 0.6;
       cable.stretch();
       // les oiseaux ne sortent ni la nuit, ni sous la neige ou la pluie
-      const m = w.mood; birds.U.t.value = t; birds.mesh.visible = !!m && m.stars < 0.5 && w.stade !== 'givre' && w.stade !== 'orage';
+      const m = w.mood; birds.U.t.value = t; birds.mesh.visible = !!m && m.stars < 0.5 && w.stade !== 'givre' && w.stade !== 'orage' && STADES[w.stade]?.birds !== false;
       // la « ola » : de temps en temps, quand le jeu se calme, le public se lève tour à tour
       if (live && !calm && t > olaAt && hype < 0.4) { if (olaAt) { olaFrom = t; SND.ooh(0.3); } olaAt = t + 45 + Math.random() * 45; }
       if (olaFrom > 0 && t - olaFrom > 11) olaFrom = -99;
