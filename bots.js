@@ -134,6 +134,7 @@ function botDrive(car, cars, ball, L, dt, kickoff) {
   if (role > 0 && !danger) {
     if (car.boost < 45) { const pad = nearPad(car, side, ball); if (pad) return go(car, _bg.set(pad.x, 0, pad.z), L, b, false); }
     if (role === 1) _bg.set(clamp(ball.p.x * 0.5, -70, 70), 0, clamp(ball.p.z + side * (60 + 25 * B), -AR.L + 20, AR.L - 20));
+    else if (AR.tiles) _bg.set(clamp(ball.p.x * 0.5, -60, 60), 0, side * AR.L * 0.45); // aux alvéoles, pas de cage : le dernier veille au milieu de son camp
     else if ((ball.p.z - hz) * -side < 90) _bg.set((ball.p.x > 0 ? -1 : 1) * 16, 0, hz - side * 5); // dernier homme : au second poteau, hors du chemin
     else _bg.set(clamp(ball.p.x * 0.25, -24, 24), 0, lerp(ball.p.z, hz, 0.72));
     const far = car.p.distanceTo(_bg);
