@@ -23,7 +23,7 @@ const duoPad = (all, k) => all.find(g => g.index === DUO.pads[k] && !DUO.fresh.h
 const duoPad1 = all => DUO.on ? duoPad(all, 0) : all[0];
 
 // l'équipement du second joueur : sa voiture, et une livrée qui le distingue
-const duoLook = () => ({ ...myLook(), livery: SET.livery === 'bandes' ? 'lame' : 'bandes', accent: SET.accent === 'noir' ? 'ivoire' : 'noir', rim: 'turbine', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: SET.anthem === 'arcade' ? 'marimba' : 'arcade', glow: 'aucune', title: '' });
+const duoLook = () => ({ ...myLook(), livery: SET.livery === 'bandes' ? 'lame' : 'bandes', accent: SET.accent === 'noir' ? 'ivoire' : 'noir', rim: 'turbine', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: SET.anthem === 'arcade' ? 'marimba' : 'arcade', banner: SET.banner === 'pixels' ? 'damier' : 'pixels', glow: 'aucune', title: '' });
 const duoView = car => ({ car, pad: { ...PAD }, prev: { ...PAD }, ballcam: SET.ballcam, rivalCam: false, spec: null, shake: 0, snap: true, fov: cam.fov, hc: {}, look: new V3(),
   cam: { up: new V3(0, 1, 0), flat: new V3(0, 0, car.team ? -1 : 1), pitch: 0, mix: +SET.ballcam, lug: 0, swing: { x: 0, y: 0 } } });
 function duoStart(cars) {

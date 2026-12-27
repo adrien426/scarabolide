@@ -69,10 +69,10 @@ const RULES = { goals: '0', mBoost: 'normal', mPower: '1', mGrav: '1', mSize: '1
 // là où les pouvoirs sont déjà le jeu (ou n'y ont pas leur place), on ne les propose pas
 const variantList = mode => Object.entries(VARIANTS).filter(([k]) => k !== 'pouvoirs' || mode !== 'pouvoirs' && mode !== 'aiguillon' && mode !== 'essai').map(([k, v]) => [k, v[0]]);
 const variantOf = o => Object.keys(VARIANTS).find(k => Object.keys(RULES).every(r => r === 'goals' || o[r] === (VARIANTS[k][2][r] ?? RULES[r]))) || '';
-const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: 'clairon', anthems: true, glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
+const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: 'clairon', banner: 'alveoles', anthems: true, glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
 const SAVED = store.get('set', {}); if (!(SAVED.v >= 2)) delete SAVED.time; if (!(SAVED.v >= 3)) delete SAVED.sens; if (!(SAVED.v >= 4)) delete SAVED.rollKeys; if (!(SAVED.v >= 5) && SAVED.finish === 'vernis') delete SAVED.finish; // d'anciens réglages ne masquent pas les nouvelles valeurs conseillées
 const SET = window.SET = { ...DEF, ...SAVED, v: 5 };
-for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS, anthem: ANTHEMS })) if (!(SET[k] in o)) SET[k] = DEF[k];
+for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS, anthem: ANTHEMS, banner: BANNERS })) if (!Object.hasOwn(o, SET[k])) SET[k] = DEF[k];
 // « au hasard » : un autre stade à chaque nouveau match
 let stadeHasard = pick(Object.keys(STADES));
 function stadeFor(next) { if (SET.stade !== 'hasard') return SET.stade; if (next) stadeHasard = pick(Object.keys(STADES).filter(k => k !== stadeHasard)); return stadeHasard; }
@@ -108,10 +108,10 @@ const SLALOM = [[0, -88], [17, -56], [-17, -24], [17, 8], [-17, 40], [4, 84], [4
 const RINGS = [[0, 9, -62], [18, 18, -28], [0, 28, 8], [-30, 32, 40], [-56, 22, 72], [-26, 38, 104], [22, 44, 86], [52, 30, 44], [36, 18, 2], [0, 12, -36]];
 const BOTS = ['Bourdon', 'Cigale', 'Hanneton', 'Luciole', 'Criquet', 'Libellule', 'Grillon', 'Phalène'];
 const LOOKS = [
-  { livery: 'flammes', accent: 'noir', rim: 'turbine', finish: 'metal', topper: 'antennes', anthem: 'tambours' }, { livery: 'bandes', accent: 'ivoire', rim: 'etoile', finish: 'vernis', trail: 'miel', anthem: 'ruche' },
-  { livery: 'alveoles', accent: 'noir', rim: 'alveole', finish: 'mat', topper: 'aureole', boom: 'essaim', anthem: 'carillon' }, { livery: 'tigre', accent: 'noir', rim: 'double', finish: 'metal', trail: 'givre', anthem: 'arcade' },
-  { livery: 'lame', accent: 'ivoire', rim: 'six', finish: 'chrome', topper: 'fanion', trail: 'pre', anthem: 'guinguette' }, { livery: 'vagues', accent: 'ciel', rim: 'multi', finish: 'nacre', boom: 'onde', anthem: 'marimba' },
-  { livery: 'uni', accent: 'ivoire', rim: 'disque', finish: 'satine', topper: 'marguerite', boom: 'pollen', paintA: 'bordeaux', paintB: 'or', anthem: 'sifflet' }, { livery: 'circuit', accent: 'turquoise', rim: 'neon', finish: 'paillettes', trail: 'comete', topper: 'helice', boom: 'artifice', anthem: 'neon' }];
+  { livery: 'flammes', accent: 'noir', rim: 'turbine', finish: 'metal', topper: 'antennes', anthem: 'tambours', banner: 'flammes' }, { livery: 'bandes', accent: 'ivoire', rim: 'etoile', finish: 'vernis', trail: 'miel', anthem: 'ruche', banner: 'abeille' },
+  { livery: 'alveoles', accent: 'noir', rim: 'alveole', finish: 'mat', topper: 'aureole', boom: 'essaim', anthem: 'carillon', banner: 'nuit' }, { livery: 'tigre', accent: 'noir', rim: 'double', finish: 'metal', trail: 'givre', anthem: 'arcade', banner: 'eclairs' },
+  { livery: 'lame', accent: 'ivoire', rim: 'six', finish: 'chrome', topper: 'fanion', trail: 'pre', anthem: 'guinguette', banner: 'libellule' }, { livery: 'vagues', accent: 'ciel', rim: 'multi', finish: 'nacre', boom: 'onde', anthem: 'marimba', banner: 'vagues' },
+  { livery: 'uni', accent: 'ivoire', rim: 'disque', finish: 'satine', topper: 'marguerite', boom: 'pollen', paintA: 'bordeaux', paintB: 'or', anthem: 'sifflet', banner: 'prairie' }, { livery: 'circuit', accent: 'turquoise', rim: 'neon', finish: 'paillettes', trail: 'comete', topper: 'helice', boom: 'artifice', anthem: 'neon', banner: 'circuit' }];
 const CHAT = { but: ['Bien joué !', 'Quel but !', 'Superbe !'], encaisse: ['On se reprend.', 'Pas de chance.', 'Je couvre.'], arret: ['Quel arrêt !', 'Merci !'], passe: ['Belle passe !'] };
 // messages rapides : une branche de la croix choisit le thème, une seconde la phrase
 const DIRS = ['up', 'left', 'right', 'down'], ARROWS = { up: '▲', left: '◀', right: '▶', down: '▼' };
@@ -209,7 +209,7 @@ function quick(dir, k = 0) {
 }
 function say(kind, team, not) { const L = G.cars.filter(c => !c.human && c.pid == null && c !== not && c.team === team); if (!L.length || Math.random() < 0.35) return; const c = pick(L), k = Math.random() * CHAT[kind].length | 0; setTimeout(() => { line('chat', [[1, c.name + ' : '], [0, CHAT[kind][k]]], 2200); netEv(['say', G.cars.indexOf(c), kind, k]); }, 500 + Math.random() * 900); }
 const big = (s = '', sub = '') => { $('big').className = ''; $('big').textContent = s; if (sub) { const e = document.createElement('small'); e.textContent = sub; $('big').append(e); } };
-const myLook = () => ({ livery: SET.livery, accent: SET.accent, paintA: SET.paintA, paintB: SET.paintB, rim: SET.rim, rimPaint: SET.rimPaint, finish: SET.finish, trail: SET.trail, topper: SET.topper, boom: SET.boom, anthem: SET.anthem, glow: SET.glow, title: SET.title });
+const myLook = () => ({ livery: SET.livery, accent: SET.accent, paintA: SET.paintA, paintB: SET.paintB, rim: SET.rim, rimPaint: SET.rimPaint, finish: SET.finish, trail: SET.trail, topper: SET.topper, boom: SET.boom, anthem: SET.anthem, banner: SET.banner, glow: SET.glow, title: SET.title });
 function nameTag(name, team, css, title) {
   const sub = title ? titleText(title) : '';
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, sub ? 96 : 64, g => { g.font = '700 44px "Barlow Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,12,18,.85)'; g.strokeText(name, 128, 32, 244); g.fillStyle = css || (team ? '#ffd45c' : '#ff8096'); g.fillText(name, 128, 32, 244);
@@ -540,7 +540,7 @@ function goalCard(team, sc, who, assist, kmh) {
   big(goalWord() + ' !');
   const card = el('div', 'gcard'), name = el('p', 'gwho'), speed = el('p', 'gspeed' + (!sc?.solo && team ? ' tb' : ''));
   card.style.setProperty('--c', sc?.solo?.css || TEAMS[team].css);
-  name.append(el('b', '', who)); if (assist) name.append(el('small', '', assist));
+  name.append(el('b', '', who)); if (assist) name.append(el('small', '', assist)); if (sc?.look?.banner) bannerStyle(name, sc.look.banner);
   speed.append(el('b', '', kmh), el('small', '', ' km/h')); card.append(name, speed); $('big').append(card);
 }
 // avant le coup d'envoi : les deux camps, leurs joueurs et leurs voitures
@@ -553,7 +553,7 @@ function presentation(line) {
     for (const c of players) {
       const li = el('li', c.human ? 'me' : ''), title = c.look.title ? titleText(c.look.title) : '';
       li.style.setProperty('--c', c.solo?.css || TEAMS[c.team].css);
-      li.append(el('b', '', isYou(c) ? 'Toi' : c.name), el('small', '', [CHASSIS[c.type].name, title].filter(Boolean).join(' · '))); col.append(li);
+      li.append(el('b', '', isYou(c) ? 'Toi' : c.name), el('small', '', [CHASSIS[c.type].name, title].filter(Boolean).join(' · '))); if (c.look.banner) bannerStyle(li, c.look.banner); col.append(li);
     }
     cols.append(col);
   });
@@ -927,6 +927,7 @@ const names = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.na
 const keys = L => '<dl>' + L.map(([a, b, c]) => `<div><dt>${a}</dt><dd>${b}${c ? `. Clavier : ${c}` : ''}</dd></div>`).join('') + '</dl>';
 const PLURAL = { facile: 'faciles', normal: 'normaux', expert: 'experts', champion: 'champions' };
 // les stades se choisissent sur image ; « au hasard » en tire un autre à chaque match
+const bannerPics = () => `<fieldset class="pics ban"><legend>Bannière</legend><div class="seg grid">${Object.entries(BANNERS).map(([v, b]) => `<label><input type="radio" name="banner" id="banner-${v}" value="${v}" ${SET.banner === v ? 'checked' : ''}><span><img alt="" width="192" height="48" src="${bannerURL(v)}">${b.name}</span></label>`).join('')}</div></fieldset>`;
 const stadePics = (key, val) => `<fieldset class="pics stade"><legend>Stade · ${Object.keys(STADES).length}</legend><div class="seg grid">${Object.entries(STADE_CHOICES).map(([v, n]) => `<label><input type="radio" name="${key}" id="${key}-${v}" value="${v}" ${val === v ? 'checked' : ''}><span>${STADES[v] ? `<img alt="" loading="lazy" width="192" height="108" src="stades/${v}.jpg">` : '<b>?</b>'}${n}</span></label>`).join('')}</div></fieldset>`;
 const playSub = () => { const n = LEVELS[SET.level].name.toLowerCase(), t = SET.time === '0' ? 'sans limite de temps' : `${SET.time} minutes`; $('playSub').textContent = SET.mode === 'ejection' ? `Éjection : ${2 * SET.size} joueurs, bots ${PLURAL[n] || n}, ${SET.rounds} manche${SET.rounds > 1 ? 's' : ''} pour gagner` : `${SET.mode === 'foot' ? '' : MODES[SET.mode] + ' : '}${SET.size} contre ${SET.size}, bots ${PLURAL[n] || n}, ${t}${variantOf(SET) === 'classique' ? SET.goals !== '0' ? ', règles spéciales' : '' : variantOf(SET) ? ', ' + VARIANTS[variantOf(SET)][0].toLowerCase() : ', règles spéciales'}` + (FORM_MODES.includes(SET.mode) && SET.forme !== 'standard' ? `, terrain ${FORMES[SET.forme].name.toLowerCase()}` : '') + (SET.duo === 'non' ? '' : ', à deux'); };
 const drawSetup = () => {
@@ -949,7 +950,7 @@ const pictures = (key, label, opts, kind) => `<fieldset class="pics ${kind}"><le
 
 // six voitures préparées : celle qui est choisie suit chaque changement, les autres gardent la leur
 const PRESET_TABLES = { car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rim: RIMS, rimPaint: RIM_PAINTS, finish: FINISH };
-const PRESET_KEYS = [...Object.keys(PRESET_TABLES), 'trail', 'topper', 'boom', 'anthem', 'glow', 'title'];
+const PRESET_KEYS = [...Object.keys(PRESET_TABLES), 'trail', 'topper', 'boom', 'anthem', 'banner', 'glow', 'title'];
 SET.presets = Array.from({ length: 6 }, (_, i) => SET.presets?.[i] || null);
 if (!SET.presets[SET.preset]) SET.preset = '0';
 const presetCar = i => CHASSIS[+SET.preset === i ? SET.car : SET.presets[i]?.car]?.name || 'libre';
@@ -969,7 +970,7 @@ function drawGarage() {
     + tab('dessin', pictures('livery', 'Dessin', LIVERY, 'deco'))
     + tab('roues', pictures('rim', 'Jantes', RIMS, 'rim') + swatches('rimPaint', 'Couleur des jantes', RIM_PAINTS, rimSwatches()))
     + tab('effets', seg('trail', 'Traînée de nitro', names(TRAILS), 0, SET.trail, 'grid') + seg('topper', 'Accessoire de toit', names(TOPPERS), 0, SET.topper, 'grid') + seg('boom', 'Explosion de but', names(BOOMS), 0, SET.boom, 'grid')
-      + seg('anthem', 'Hymne de but', names(ANTHEMS), 0, SET.anthem, 'grid')
+      + seg('anthem', 'Hymne de but', names(ANTHEMS), 0, SET.anthem, 'grid') + bannerPics()
       + seg('glow', 'Lueur de saison', names(GLOWS), 0, SET.glow, 'grid') + (earned().length ? seg('title', 'Titre', [['', 'Aucun'], ...earned().map(e => [`${e[1]}:${e[0]}`, titleText(`${e[1]}:${e[0]}`)])], 0, SET.title, 'grid') : '<p class="note">Lueurs et titres se gagnent en classé : dix victoires à un rang débloquent sa récompense.</p>'));
   for (const [key, , table] of UNLOCKS) for (const [id, it] of Object.entries(table)) if (it.lv > lv) { const e = $(`${key}-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>niveau ${it.lv}</em>`; }
   const top = bestEarned(); for (const [id, it] of Object.entries(GLOWS)) if (it.tier > top) { const e = $(`glow-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>en classé</em>`; }
@@ -1030,7 +1031,7 @@ function paintThumbs() {
   if (current !== 'garage' || SHOT.busy) return;
   let img = null;
   // seul l'onglet affiché est dessiné ; une image déjà faite revient tout de suite
-  for (const i of document.querySelectorAll('#garageOpts [data-tab]:not([hidden]) img')) {
+  for (const i of document.querySelectorAll('#garageOpts [data-tab]:not([hidden]) img:is([data-car], [data-rim], [data-deco])')) {
     const k = thumbKey(i); if (i.dataset.k === k) continue;
     if (THUMBS[k]) { i.src = THUMBS[k]; i.dataset.k = k; continue; }
     img = i; break;
