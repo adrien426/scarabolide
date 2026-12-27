@@ -44,6 +44,8 @@ Les formats vont du 1 contre 1 au 4 contre 4. Les terrains du basket, du hockey,
 
 La ligne **Variante** change les règles des jeux à ballon : Ballon de plage, Boulets de canon, Clair de lune, Démons de vitesse, Balle folle, Carambolage, Ballon fantôme ou Avec pouvoirs.
 
+La ligne **Série** enchaîne les matchs au meilleur de 3, 5 ou 7, en local comme entre amis : les pastilles sous le chrono tiennent le compte.
+
 **Options spéciales** règle aussi un match à la carte : buts pour gagner, boost (dont recharge lente ou rapide) et sa puissance, gravité, taille, poids, rebond, vitesse maximale et type du ballon (palet ou basket), démolitions (dont les tirs amis) et délai de retour, vitesse des voitures, fréquence des pouvoirs.
 
 ## Vingt et une voitures
@@ -73,6 +75,14 @@ La ligne **Stade** choisit le décor sur image, ou « Au hasard » : **La Ruche*
 
 Depuis l'accueil, **Coupe** : huit équipes, un quart de finale, une demie et la finale, en matchs de 3 minutes. On choisit le jeu, le format et la difficulté. Les adversaires ont leur nom, leurs joueurs, leurs couleurs et leur niveau, qui monte à chaque tour. Le tableau est gardé sur l'appareil : on peut quitter entre deux matchs et reprendre plus tard. Chaque tour gagné rapporte une prime d'expérience.
 
+## Championnat
+
+Depuis l'accueil, **Championnat** : les huit équipes se rencontrent toutes une fois (sept journées de 3 minutes), puis les quatre premières jouent les demi-finales et la finale. Le classement (3 points par victoire, puis la différence de buts) et les résultats sont gardés sur l'appareil.
+
+## Trophées
+
+32 trophées (bronze, argent, or et un platine) récompensent les premiers buts, les grosses performances, les parcours, la Coupe, le Championnat, le Classé… Une annonce les signale en jeu et la liste est dans **Profil**. Les matchs aux règles spéciales et l'écran partagé ne comptent pas.
+
 ## Garage et niveaux
 
 Chaque match rapporte de l'expérience (buts, passes, arrêts, victoire). Les niveaux débloquent, dans **Garage** :
@@ -80,6 +90,8 @@ Chaque match rapporte de l'expérience (buts, passes, arrêts, victoire). Les ni
 - six traînées de nitro (flamme, miel, givre, pré fleuri, comète, prisme) ;
 - six accessoires de toit (antennes, fanion, marguerite, hélice, auréole, couronne) ;
 - cinq explosions de but (éclats, pollen, essaim, ondes, artifice).
+
+Dans **Effets** on choisit aussi son **hymne de but** (dix airs, synthétisés par le jeu ; on peut les couper dans les réglages) et sa **bannière** (dix-huit images dessinées par le code), affichée à la présentation et sur la carte de but.
 
 Les 21 voitures sont rangées par gabarit, avec leur photo. Le reste se règle par rayon :
 
@@ -121,7 +133,7 @@ Limites :
 
 ## Classé
 
-Depuis l'accueil, **Classé** : neuf files (Duel 1 contre 1, Double 2 contre 2, Trio 3 contre 3, Basket 2 contre 2, Hockey, Pouvoirs et Alvéoles 3 contre 3, Chercheur 2 contre 2, Essai 3 contre 3), chacune avec son propre rang, de Bronze à Légende de la Ruche.
+Depuis l'accueil, **Classé** : neuf files (Duel 1 contre 1, Double 2 contre 2, Trio 3 contre 3, Basket 2 contre 2, Hockey, Pouvoirs et Alvéoles 3 contre 3, Chercheur 2 contre 2, Essai 3 contre 3), chacune avec son propre rang, de Bronze à Légende de la Ruche. Chaque rang (sauf le dernier) compte trois paliers, et chaque palier quatre divisions.
 
 - Une **saison** dure un trimestre. À la suivante, les points reviennent doucement vers le départ et les placements sont à refaire.
 - **Récompenses** : dix victoires classées à un rang (ou plus haut) débloquent sa lueur sous la voiture et son titre, rang après rang. Elles se choisissent au Garage et restent acquises.
@@ -242,6 +254,9 @@ Dans une application Blazor, copier `index.html`, `style.css`, les fichiers `.js
 | `fx.js` | Particules, traînées, explosions, post-traitement |
 | `modefx.js` | Décors et effets des modes spéciaux |
 | `garage.js` | Traînées, accessoires, explosions de but, niveaux et déblocages |
+| `hymnes.js` | Les dix hymnes de but : notes et synthèse |
+| `bannieres.js` | Les dix-huit bannières de joueur, dessinées par le code |
+| `trophees.js` | Les trophées : liste, déblocages, annonce et écran |
 | `input.js` | Tactile, clavier, manette et sons |
 | `voix.js` | Le commentateur : ses phrases et le moment de les dire |
 | `bilan.js` | Les statistiques et les cartes de chaleur de fin de match |
@@ -251,6 +266,7 @@ Dans une application Blazor, copier `index.html`, `style.css`, les fichiers `.js
 | `net.js` | Jeu en ligne : salon, invitation, synchronisation. Augmenter `NET_V` quand les messages ou la physique changent |
 | `ranked.js` | Mode classé : rangs, niveau des bots, recherche d'adversaires |
 | `cup.js` | La Coupe de la Ruche : équipes, tableau, résultats |
+| `championnat.js` | Le Championnat : calendrier, classement, phases finales |
 | `replay.js` | La bande du match et son lecteur |
 | `atelier.js` | Exercices personnalisés, codes de partage et exercice de cibles |
 | `packs.js` | Les packs d'entraînement : tirs, records et boutons |
