@@ -282,7 +282,7 @@ body.paused #big,body.paused #feed,body.paused #chat{display:none}
 /* téléphone debout : les noms d'équipes passent à la ligne au lieu d'être coupés */
 @media(orientation:portrait) and (max-width:700px){.bracket{gap:4px 6px}.bracket p{font-size:12.5px;line-height:15px;padding:2px 6px}.bracket p span{white-space:normal;overflow:visible}}
 /* petit écran couché : le classement et les réglages de la coupe tiennent sans défiler */
-@media(max-height:400px) and (orientation:landscape){#league .panel,#cup .panel{padding-top:8px;padding-bottom:8px}#league h2,#cup h2{font-size:23px;margin-bottom:2px}#league .note,#cup .note{min-height:0;margin-bottom:2px!important;font-size:12.5px}#league .seg span,#cup .seg span{min-height:30px}.league th,.league td{padding:0 4px;font-size:12.5px;line-height:16px}}
+@media(max-height:400px) and (orientation:landscape){#league .panel,#cup .panel{padding-top:6px;padding-bottom:6px}#league h2,#cup h2{font-size:23px;margin-bottom:2px}#league .note,#cup .note{min-height:0;margin-bottom:2px!important;font-size:12.5px}#league .seg span,#cup .seg span{min-height:34px}.league th,.league td{padding:0 4px;font-size:12.5px;line-height:16px}}
 #cup .panel{width:min(620px,100%)}
 @media(max-height:460px) and (orientation:landscape){#cup .panel{width:min(600px,76vw)}#cup h2{font-size:28px;margin-bottom:4px}.bracket p{font-size:13px;line-height:17px}.bracket>div{gap:3px}#cup .note{min-height:0;margin-bottom:4px!important}}
 /* mode classé */
