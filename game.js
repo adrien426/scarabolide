@@ -69,10 +69,10 @@ const RULES = { goals: '0', mBoost: 'normal', mPower: '1', mGrav: '1', mSize: '1
 // là où les pouvoirs sont déjà le jeu (ou n'y ont pas leur place), on ne les propose pas
 const variantList = mode => Object.entries(VARIANTS).filter(([k]) => k !== 'pouvoirs' || mode !== 'pouvoirs' && mode !== 'aiguillon' && mode !== 'essai').map(([k, v]) => [k, v[0]]);
 const variantOf = o => Object.keys(VARIANTS).find(k => Object.keys(RULES).every(r => r === 'goals' || o[r] === (VARIANTS[k][2][r] ?? RULES[r]))) || '';
-const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
+const DEF = { v: 5, voice: true, mode: 'foot', size: '2', level: 'normal', time: '5', rounds: '3', mood: 'auto', stade: 'ruche', forme: 'standard', car: 'cetoine', livery: 'course', accent: 'ivoire', paintA: 'grenat', paintB: 'citrine', rim: 'cinq', rimPaint: 'auto', finish: 'metal', trail: 'flamme', topper: 'aucun', boom: 'eclats', anthem: 'clairon', anthems: true, glow: 'aucune', title: '', preset: '0', presets: [], quality: 'auto', fps: false, ...CFG, ...RULES, sound: true, vib: true, ballcam: true, vol: 100, volCar: 100, volCrowd: 100, volMusic: 60, hudScale: 100, tags: true, chatOn: true, duo: 'non', split: 'auto', car2: 'carabe' };
 const SAVED = store.get('set', {}); if (!(SAVED.v >= 2)) delete SAVED.time; if (!(SAVED.v >= 3)) delete SAVED.sens; if (!(SAVED.v >= 4)) delete SAVED.rollKeys; if (!(SAVED.v >= 5) && SAVED.finish === 'vernis') delete SAVED.finish; // d'anciens réglages ne masquent pas les nouvelles valeurs conseillées
 const SET = window.SET = { ...DEF, ...SAVED, v: 5 };
-for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS })) if (!(SET[k] in o)) SET[k] = DEF[k];
+for (const [k, o] of Object.entries({ car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rimPaint: RIM_PAINTS, rim: RIMS, finish: FINISH, level: LEVELS, mood: SKIES, mode: MODES, stade: STADE_CHOICES, forme: FORMES, duo: DUO_CHOICES, split: DUO_SPLITS, car2: CHASSIS, anthem: ANTHEMS })) if (!(SET[k] in o)) SET[k] = DEF[k];
 // « au hasard » : un autre stade à chaque nouveau match
 let stadeHasard = pick(Object.keys(STADES));
 function stadeFor(next) { if (SET.stade !== 'hasard') return SET.stade; if (next) stadeHasard = pick(Object.keys(STADES).filter(k => k !== stadeHasard)); return stadeHasard; }
@@ -108,10 +108,10 @@ const SLALOM = [[0, -88], [17, -56], [-17, -24], [17, 8], [-17, 40], [4, 84], [4
 const RINGS = [[0, 9, -62], [18, 18, -28], [0, 28, 8], [-30, 32, 40], [-56, 22, 72], [-26, 38, 104], [22, 44, 86], [52, 30, 44], [36, 18, 2], [0, 12, -36]];
 const BOTS = ['Bourdon', 'Cigale', 'Hanneton', 'Luciole', 'Criquet', 'Libellule', 'Grillon', 'Phalène'];
 const LOOKS = [
-  { livery: 'flammes', accent: 'noir', rim: 'turbine', finish: 'metal', topper: 'antennes' }, { livery: 'bandes', accent: 'ivoire', rim: 'etoile', finish: 'vernis', trail: 'miel' },
-  { livery: 'alveoles', accent: 'noir', rim: 'alveole', finish: 'mat', topper: 'aureole', boom: 'essaim' }, { livery: 'tigre', accent: 'noir', rim: 'double', finish: 'metal', trail: 'givre' },
-  { livery: 'lame', accent: 'ivoire', rim: 'six', finish: 'chrome', topper: 'fanion', trail: 'pre' }, { livery: 'vagues', accent: 'ciel', rim: 'multi', finish: 'nacre', boom: 'onde' },
-  { livery: 'uni', accent: 'ivoire', rim: 'disque', finish: 'satine', topper: 'marguerite', boom: 'pollen', paintA: 'bordeaux', paintB: 'or' }, { livery: 'circuit', accent: 'turquoise', rim: 'neon', finish: 'paillettes', trail: 'comete', topper: 'helice', boom: 'artifice' }];
+  { livery: 'flammes', accent: 'noir', rim: 'turbine', finish: 'metal', topper: 'antennes', anthem: 'tambours' }, { livery: 'bandes', accent: 'ivoire', rim: 'etoile', finish: 'vernis', trail: 'miel', anthem: 'ruche' },
+  { livery: 'alveoles', accent: 'noir', rim: 'alveole', finish: 'mat', topper: 'aureole', boom: 'essaim', anthem: 'carillon' }, { livery: 'tigre', accent: 'noir', rim: 'double', finish: 'metal', trail: 'givre', anthem: 'arcade' },
+  { livery: 'lame', accent: 'ivoire', rim: 'six', finish: 'chrome', topper: 'fanion', trail: 'pre', anthem: 'guinguette' }, { livery: 'vagues', accent: 'ciel', rim: 'multi', finish: 'nacre', boom: 'onde', anthem: 'marimba' },
+  { livery: 'uni', accent: 'ivoire', rim: 'disque', finish: 'satine', topper: 'marguerite', boom: 'pollen', paintA: 'bordeaux', paintB: 'or', anthem: 'sifflet' }, { livery: 'circuit', accent: 'turquoise', rim: 'neon', finish: 'paillettes', trail: 'comete', topper: 'helice', boom: 'artifice', anthem: 'neon' }];
 const CHAT = { but: ['Bien joué !', 'Quel but !', 'Superbe !'], encaisse: ['On se reprend.', 'Pas de chance.', 'Je couvre.'], arret: ['Quel arrêt !', 'Merci !'], passe: ['Belle passe !'] };
 // messages rapides : une branche de la croix choisit le thème, une seconde la phrase
 const DIRS = ['up', 'left', 'right', 'down'], ARROWS = { up: '▲', left: '◀', right: '▶', down: '▼' };
@@ -209,7 +209,7 @@ function quick(dir, k = 0) {
 }
 function say(kind, team, not) { const L = G.cars.filter(c => !c.human && c.pid == null && c !== not && c.team === team); if (!L.length || Math.random() < 0.35) return; const c = pick(L), k = Math.random() * CHAT[kind].length | 0; setTimeout(() => { line('chat', [[1, c.name + ' : '], [0, CHAT[kind][k]]], 2200); netEv(['say', G.cars.indexOf(c), kind, k]); }, 500 + Math.random() * 900); }
 const big = (s = '', sub = '') => { $('big').className = ''; $('big').textContent = s; if (sub) { const e = document.createElement('small'); e.textContent = sub; $('big').append(e); } };
-const myLook = () => ({ livery: SET.livery, accent: SET.accent, paintA: SET.paintA, paintB: SET.paintB, rim: SET.rim, rimPaint: SET.rimPaint, finish: SET.finish, trail: SET.trail, topper: SET.topper, boom: SET.boom, glow: SET.glow, title: SET.title });
+const myLook = () => ({ livery: SET.livery, accent: SET.accent, paintA: SET.paintA, paintB: SET.paintB, rim: SET.rim, rimPaint: SET.rimPaint, finish: SET.finish, trail: SET.trail, topper: SET.topper, boom: SET.boom, anthem: SET.anthem, glow: SET.glow, title: SET.title });
 function nameTag(name, team, css, title) {
   const sub = title ? titleText(title) : '';
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(256, sub ? 96 : 64, g => { g.font = '700 44px "Barlow Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,12,18,.85)'; g.strokeText(name, 128, 32, 244); g.fillStyle = css || (team ? '#ffd45c' : '#ff8096'); g.fillText(name, 128, 32, 244);
@@ -238,7 +238,7 @@ function addCar(r, net) {
   c.off = new V3(); c.seen = new V3(); c.qoff = new Q4(); c.seenQ = new Q4(); c.netIn = NEUTRAL; scene.add(c.mesh); G.cars.push(c);
 }
 function setup(o) {
-  viewStop(true); tapeReset(); clearCars(); fx.clear(); rb.clear(); showsClear(); boom.t = 2.9; wreck.clear(); skids.clear(); tracks.clear(); showGates(false); if (targetM) targetM.visible = false; tutoHide(); document.body.classList.toggle('tuto', o.drill === 'tuto');
+  viewStop(true); ANTHEM.stop(); tapeReset(); clearCars(); fx.clear(); rb.clear(); showsClear(); boom.t = 2.9; wreck.clear(); skids.clear(); tracks.clear(); showGates(false); if (targetM) targetM.visible = false; tutoHide(); document.body.classList.toggle('tuto', o.drill === 'tuto');
   // en classé : le jeu, le format et la durée viennent de la file choisie, avec les règles standard
   const net = o.net, file = o.ranked && PLAYLISTS[o.ranked.pl], cup = o.cup ? cupLoad() : null, opt = net ? net.cfg : file ? { ...RULES, mode: file.mode, size: String(file.size), time: '5' } : cup ? { ...RULES, mode: cup.mode, size: String(cup.size), time: '3' } : SET;
   G.cup = cup ? { opp: cupOpponent(cup), round: cup.round } : null;
@@ -532,6 +532,7 @@ function showGoal(team, sc, helper, kmh) {
   tapeGoal(team, sc, kmh); rumble(380, 1); explode(_e.copy(ball.p).setY(Math.max(ball.p.y, 1.5)), team, Math.sign(ball.p.z), sc?.look?.boom);
   G.phase = 'goal'; G.wait = 1.8; G.hype = 1; G.scorer = sc || null; G.goalInfo = { goal: team, who: sc ? who(sc) : 'Contre son camp', kmh }; ballM.visible = false; W.drawAds(team);
   goalCard(team, sc, sc ? who(sc) : 'Contre son camp', helper ? `passe de ${isYou(helper) ? 'toi' : helper.name}` : '', kmh); SND.goal(); VOIX.goal(sc, helper, kmh);
+  if (SET.anthems && sc) ANTHEM.play(sc.look?.anthem);
   hud(true);
 }
 // le but en grand : qui a marqué (et qui a servi), puis la vitesse du tir
@@ -948,7 +949,7 @@ const pictures = (key, label, opts, kind) => `<fieldset class="pics ${kind}"><le
 
 // six voitures préparées : celle qui est choisie suit chaque changement, les autres gardent la leur
 const PRESET_TABLES = { car: CHASSIS, livery: LIVERY, accent: ACCENTS, paintA: PAINTS[0], paintB: PAINTS[1], rim: RIMS, rimPaint: RIM_PAINTS, finish: FINISH };
-const PRESET_KEYS = [...Object.keys(PRESET_TABLES), 'trail', 'topper', 'boom', 'glow', 'title'];
+const PRESET_KEYS = [...Object.keys(PRESET_TABLES), 'trail', 'topper', 'boom', 'anthem', 'glow', 'title'];
 SET.presets = Array.from({ length: 6 }, (_, i) => SET.presets?.[i] || null);
 if (!SET.presets[SET.preset]) SET.preset = '0';
 const presetCar = i => CHASSIS[+SET.preset === i ? SET.car : SET.presets[i]?.car]?.name || 'libre';
@@ -968,6 +969,7 @@ function drawGarage() {
     + tab('dessin', pictures('livery', 'Dessin', LIVERY, 'deco'))
     + tab('roues', pictures('rim', 'Jantes', RIMS, 'rim') + swatches('rimPaint', 'Couleur des jantes', RIM_PAINTS, rimSwatches()))
     + tab('effets', seg('trail', 'Traînée de nitro', names(TRAILS), 0, SET.trail, 'grid') + seg('topper', 'Accessoire de toit', names(TOPPERS), 0, SET.topper, 'grid') + seg('boom', 'Explosion de but', names(BOOMS), 0, SET.boom, 'grid')
+      + seg('anthem', 'Hymne de but', names(ANTHEMS), 0, SET.anthem, 'grid')
       + seg('glow', 'Lueur de saison', names(GLOWS), 0, SET.glow, 'grid') + (earned().length ? seg('title', 'Titre', [['', 'Aucun'], ...earned().map(e => [`${e[1]}:${e[0]}`, titleText(`${e[1]}:${e[0]}`)])], 0, SET.title, 'grid') : '<p class="note">Lueurs et titres se gagnent en classé : dix victoires à un rang débloquent sa récompense.</p>'));
   for (const [key, , table] of UNLOCKS) for (const [id, it] of Object.entries(table)) if (it.lv > lv) { const e = $(`${key}-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>niveau ${it.lv}</em>`; }
   const top = bestEarned(); for (const [id, it] of Object.entries(GLOWS)) if (it.tier > top) { const e = $(`glow-${id}`); e.disabled = true; e.nextElementSibling.innerHTML = `${it.name}<em>en classé</em>`; }
@@ -1060,7 +1062,7 @@ const drawSettings = () => {
     '<h3>Manette</h3>' + range('sens', 'Sensibilité au volant', 0.6, 2.5, 0.1) + range('airSens', 'Sensibilité en l’air', 0.6, 2.5, 0.1) + range('dz', 'Zone morte du stick', 0, 0.3, 0.01) + range('dzDodge', 'Zone morte de pirouette', 0.2, 0.9, 0.05) + range('btnSize', 'Taille des boutons tactiles, en %', 80, 130, 5) + range('btnOpa', 'Opacité des boutons tactiles, en %', 40, 100, 5) + '<button data-edit>Déplacer les boutons tactiles</button>' + check('rollKeys', 'Ajouter des boutons de tonneau près du pouce') + check('auto', 'Accélération automatique au tactile') + check('vib', 'Vibrations (téléphone Android, manette)') +
     '<h3>Boutons</h3><p class="note">Pour la manette et les boutons tactiles ; choisir un bouton déjà pris échange les deux. Le clavier garde ses touches.</p><div class="binds">' + Object.keys(ACTIONS).map(bindRow).join('') + '</div><button data-reset="bind">Boutons d’origine</button>' +
     '<h3>Affichage</h3>' + range('hudScale', 'Taille du score et de la jauge, en %', 80, 130, 5) + check('tags', 'Noms au-dessus des voitures') + check('chatOn', 'Messages rapides') +
-    '<h3>Image et son</h3>' + seg('quality', 'Qualité de l’image', [['auto', 'Auto'], ...QUAL.map((q, k) => [String(k), q.name])]) + check('sound', 'Son') + check('voice', 'Commentateur (voix française de l’appareil)') + range('vol', 'Volume général', 0, 100, 5) + range('volCar', 'Moteur et boost', 0, 100, 5) + range('volCrowd', 'Public', 0, 100, 5) + range('volMusic', 'Musique des menus', 0, 100, 5) + check('fps', 'Afficher les images par seconde') + '<button data-reset="cfg">Revenir aux réglages conseillés</button><button data-to="credits">Crédits</button>';
+    '<h3>Image et son</h3>' + seg('quality', 'Qualité de l’image', [['auto', 'Auto'], ...QUAL.map((q, k) => [String(k), q.name])]) + check('sound', 'Son') + check('anthems', 'Hymnes de but') + check('voice', 'Commentateur (voix française de l’appareil)') + range('vol', 'Volume général', 0, 100, 5) + range('volCar', 'Moteur et boost', 0, 100, 5) + range('volCrowd', 'Public', 0, 100, 5) + range('volMusic', 'Musique des menus', 0, 100, 5) + check('fps', 'Afficher les images par seconde') + '<button data-reset="cfg">Revenir aux réglages conseillés</button><button data-to="credits">Crédits</button>';
   markPreset();
 };
 const markPreset = () => { for (const [k, p] of Object.entries(PRESETS)) document.querySelector(`[data-preset=${k}]`)?.setAttribute('aria-pressed', CAMKEYS.every(c => SET[c] === (p[1][c] ?? CFG[c]))); };
@@ -1096,7 +1098,7 @@ document.addEventListener('input', e => {
   if (!(k in SET)) return;
   SET[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? +t.value : t.value; store.set('set', SET); if (t.type === 'range') $('o-' + k).textContent = fmt(t.value);
   if (k === 'btnSize' || k === 'btnOpa' || k === 'rollKeys') padStyle(); if (k === 'hudScale') hudSize(); if (k === 'vol') SND.volume(); if (k === 'chatOn' && !SET.chatOn) $('chat').textContent = ''; if (k === 'dzDodge') TUNE.dz = SET.dzDodge;
-  if (k in RULES) { drawSetup(); $(`${k}-${t.value}`)?.focus(); } if (CAMKEYS.includes(k)) markPreset(); if (k === 'duo' || k === 'split' || k === 'car2') { drawSetup(); playSub(); $(`${k}-${t.value}`)?.focus(); } if (k === 'quality') pickQ(); if (k === 'sound') SND.on = SET.sound; if (k === 'mood') setSky(); if (k === 'stade' || k === 'forme') { setup({ demo: true }); playSub(); drawSetup(); $(`${k}-${SET[k]}`)?.focus(); } if (k === 'mode') { setup({ demo: true }); playSub(); drawSetup(); $('mode-' + SET.mode)?.focus(); } if (PRESET_KEYS.includes(k)) { if (k === 'paintA' || k === 'paintB') HERO.team = +(k === 'paintB'); note(); hero(); garageSync(k, t); } if (k === 'boom') previewBoom();
+  if (k in RULES) { drawSetup(); $(`${k}-${t.value}`)?.focus(); } if (CAMKEYS.includes(k)) markPreset(); if (k === 'duo' || k === 'split' || k === 'car2') { drawSetup(); playSub(); $(`${k}-${t.value}`)?.focus(); } if (k === 'quality') pickQ(); if (k === 'sound') SND.on = SET.sound; if (k === 'anthem') { SND.start(); ANTHEM.play(SET.anthem, 0.05); } if (k === 'mood') setSky(); if (k === 'stade' || k === 'forme') { setup({ demo: true }); playSub(); drawSetup(); $(`${k}-${SET[k]}`)?.focus(); } if (k === 'mode') { setup({ demo: true }); playSub(); drawSetup(); $('mode-' + SET.mode)?.focus(); } if (PRESET_KEYS.includes(k)) { if (k === 'paintA' || k === 'paintB') HERO.team = +(k === 'paintB'); note(); hero(); garageSync(k, t); } if (k === 'boom') previewBoom();
 });
 function drawStats() {
   const d = classement(), pc = (a, b) => b ? Math.min(100, Math.round(a / b * 100)) + ' %' : '0 %';
