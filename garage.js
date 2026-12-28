@@ -188,12 +188,25 @@ function tintFlare(flare, kind) {
   flare.userData.kind = kind;
   if (L.floor !== undefined) { m.map = glowWhite(); m.color.setHex(L.floor); } else { m.map = glowT; m.color.setHex(0xffffff); }
 }
+// sillage en l'air : une braise vive et une fumée claire, teintées comme la traînée choisie
+const WAKES = {};
+function wakeColors(kind) {
+  if (WAKES[kind]) return WAKES[kind];
+  const g = (TRAIL_LOOK[kind] || TRAIL_LOOK.flamme).glow, m = Math.max(...g), c = new THREE.Color(g[0] / m, g[1] / m, g[2] / m);
+  return WAKES[kind] = [c.clone().multiplyScalar(1.3), c.clone().lerp(new THREE.Color(0.66, 0.62, 0.6), 0.75)];
+}
 // les particules laissées derrière la voiture : p sa position, f son avant, back la distance de la tuyère au centre
 function trailFx(kind, s, dt, p, f, back, drift = 0) { // drift : vent qui emporte les particules quand la voiture est à l'arrêt
   const n = Math.max(1, Math.round(dt * 150)), v = s.vf * 0.4 - 8, along = () => 1 + Math.random() * s.vf * dt;
   const puff = (o, jit, spread, col, life, s0, s1, a, k = 0, gr = 0, dr = 1, keep = 1) => fx.emit(
     p.x - f.x * (back + o) + rnd(jit), p.y - f.y * (back + o) + rnd(jit * 0.8), p.z - f.z * (back + o) + rnd(jit),
     f.x * (v * keep - drift) + rnd(spread), f.y * -8 * keep + rnd(spread), f.z * (v * keep - drift) + rnd(spread), col, life, s0, s1, a, k, gr, dr);
+  // en l'air, le sillage reste un instant à sa place : on lit la trajectoire, comme dans le genre
+  if (s.air) {
+    const [ember, smoke] = wakeColors(kind), rate = QUAL[PERF.lvl].post ? 1 : 0.5, tint = kind === 'prisme' ? hueColor(clockT * 0.8, 1.6) : ember;
+    for (let i = Math.round(dt * 60 * rate + Math.random() - 0.5); i > 0; i--) puff(along() + 0.3, 0.1, 0.4, tint, 0.26 + Math.random() * 0.12, 0.7, 0.16, 0.2, 0, 0, 1, 0);
+    if (Math.random() < dt * 40 * rate) puff(along() + 0.9, 0.2, 0.6, smoke, 0.8 + Math.random() * 0.4, 0.7, 2.1, 0.38, 1, -0.5, 1.6, 0.02);
+  }
   switch (kind) {
     case 'miel':
       for (let i = n; i--;) puff(along(), 0.14, 1.2, TC.honey, 0.14 + Math.random() * 0.18, 0.62, 0.26, 0.34, 0.12);

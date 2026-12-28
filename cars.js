@@ -587,7 +587,7 @@ function carMesh(type, team, look = {}) {
   const jets = [];
   for (const [x, y, r] of JETS[type]) {
     const fire = FLAME.of(trail), j = { r, x, o: new THREE.Mesh(FLAME.geo(), fire.o), c: new THREE.Mesh(FLAME.geo(), fire.c), h: new THREE.Sprite(fire.h) };
-    for (const [m, w] of [[j.o, 1.25], [j.c, 0.62]]) { m.position.set(x, y, -c.H - 0.12); m.scale.set(r * w, r * w, r * 12); }
+    for (const [m, w] of [[j.o, 1.42], [j.c, 0.72]]) { m.position.set(x, y, -c.H - 0.12); m.scale.set(r * w, r * w, r * 12); }
     j.h.position.set(x, y, -c.H - 0.2); body.add(j.o, j.c, j.h); j.o.visible = j.c.visible = j.h.visible = false; jets.push(j);
   }
   const lamps = addLamps(type, B, body, G);
@@ -654,8 +654,8 @@ function animCar(g, s, dt, t) {
   for (const j of u.jets) {
     j.o.visible = j.c.visible = j.h.visible = !!s.boost; if (!s.boost) continue;
     const fast = s.vf > 30 ? 4 : 0;
-    j.o.scale.z = j.r * (17 + Math.sin(t * 60 + j.x * 9) * 2 + fast); j.c.scale.z = j.r * (6.4 + Math.sin(t * 83 + j.x * 5) * 0.8 + fast * 0.3);
-    j.h.scale.setScalar(j.r * (6.2 + Math.sin(t * 47 + j.x * 3) * 0.7) * (1 + u.kick * 0.9));
+    j.o.scale.z = j.r * (23 + Math.sin(t * 60 + j.x * 9) * 2.8 + fast * 1.6); j.c.scale.z = j.r * (8.6 + Math.sin(t * 83 + j.x * 5) * 1.1 + fast * 0.45);
+    j.h.scale.setScalar(j.r * (7.6 + Math.sin(t * 47 + j.x * 3) * 0.9) * (1 + u.kick * 1.1));
   }
   const h = s.boost ? 3 : 0.5, L = TRAIL_LOOK[u.trail] || TRAIL_LOOK.flamme; if (L.rainbow) { const c = hueColor(t * 0.8, 1.7); u.glow.color.setRGB(c.r * h, c.g * h, c.b * h); } else u.glow.color.setRGB(L.glow[0] * h, L.glow[1] * h, L.glow[2] * h);
   if (u.top) animTopper(u.top, s, dt, t);

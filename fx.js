@@ -96,7 +96,7 @@ class Wreck {
 // Près de la caméra ils s'effacent (d'autant plus tôt qu'ils sont larges) pour ne pas couvrir l'écran.
 class Ribbons {
   constructor(scene, n = 14, k = 26) {
-    this.n = n; this.k = k; this.face = new Set(); this.pts = Array.from({ length: n }, () => Array.from({ length: k }, () => ({ p: new V3(0, -9, 0), s: new V3(), a: 0 })));
+    this.n = n; this.k = k; this.face = new Set(); this.slow = new Set(); this.pts = Array.from({ length: n }, () => Array.from({ length: k }, () => ({ p: new V3(0, -9, 0), s: new V3(), a: 0 })));
     const g = this.g = new THREE.BufferGeometry(), I = [], A = (name, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * k * 2 * s), s).setUsage(DYN); g.setAttribute(name, a); return a; };
     this.pos = A('position', 3); this.al = A('col', 4); this.tg = A('tg', 3); this.hw = A('hw', 2);
     for (let r = 0; r < n; r++) for (let i = 0; i < k - 1; i++) { const a = (r * k + i) * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I);
@@ -106,7 +106,7 @@ class Ribbons {
       fragmentShader: 'varying vec4 c;void main(){gl_FragColor=vec4(c.rgb*c.a,1.);}' })); this.m.frustumCulled = false; this.m.renderOrder = 7; scene.add(this.m);
   }
   add(r, p, side, w, on, dt) {
-    const L = this.pts[r], h = L[0], f = Math.exp(-3.2 * dt); for (const q of L) q.a *= f;
+    const L = this.pts[r], h = L[0], f = Math.exp((this.slow.has(r) ? -1.5 : -3.2) * dt); for (const q of L) q.a *= f;
     if (L[1].p.distanceToSquared(p) > 0.36) { const e = L.pop(); e.a = 0; L.unshift(e); }
     L[0].p.copy(p); L[0].s.copy(side).multiplyScalar(w); L[0].a = on; if (L[1].p.distanceToSquared(p) > 60) for (let i = 1; i < L.length; i++) { L[i].p.copy(p); L[i].a = 0; }
   }
@@ -154,11 +154,13 @@ class Boom {
     // colonne de lumière et seconde onde au sol, réservées aux buts
     this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1, 1, 28, 1, true), S('float k=1.-u.y;float f=pow(abs(dot(normalize(n),normalize(v))),1.5);gl_FragColor=vec4((c*1.2+k*k*k*.5)*k*f*a,1.);'));
     this.ring2 = new THREE.Mesh(this.ring.geometry, this.ring.material.clone()); this.ring2.rotation.x = -Math.PI / 2;
-    this.all = [this.wave, this.ring, this.core, this.beam, this.ring2];
+    // la pelouse s'éclaire à la couleur de l'équipe qui marque
+    this.pool = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), S('float r=length(u-.5)*2.;float g=pow(max(0.,1.-r),1.6);gl_FragColor=vec4(c*g*a,1.);')); this.pool.rotation.x = -Math.PI / 2;
+    this.all = [this.wave, this.ring, this.core, this.beam, this.ring2, this.pool];
     for (const m of this.all) { m.visible = false; m.renderOrder = 9; m.frustumCulled = false; scene.add(m); } this.o = new THREE.Object3D();
   }
   fire(p, color, power = 1, side = 0) {
-    this.t = 0; this.pw = power; this.mat.color.copy(color); this.mat.emissive.copy(color).multiplyScalar(0.8); for (const m of this.all) { m.position.copy(p); m.material.uniforms.c.value.copy(color); m.material.uniforms.a.value = 0; m.visible = power > 1 || (m !== this.beam && m !== this.ring2); } this.ring.position.y = 0.3; this.ring2.position.y = 0.45; this.sh.visible = true;
+    this.t = 0; this.pw = power; this.mat.color.copy(color); this.mat.emissive.copy(color).multiplyScalar(0.8); for (const m of this.all) { m.position.copy(p); m.material.uniforms.c.value.copy(color); m.material.uniforms.a.value = 0; m.visible = m === this.pool ? !!side : power > 1 || (m !== this.beam && m !== this.ring2); } this.ring.position.y = 0.3; this.ring2.position.y = 0.45; this.pool.position.y = 0.07; this.pool.material.uniforms.c.value.multiplyScalar(2.2); this.sh.visible = true; // le sol s'éclaire franchement
     for (const e of this.d) { e.p.copy(p).add(_a.set(rnd(1.4), rnd(1.4), rnd(1.4))); e.v.set(rnd(), rnd() * 0.8 + 0.45, rnd() - side * 0.7).normalize().multiplyScalar((10 + Math.random() * 30) * power); e.a.set(rnd(), rnd(), rnd()).normalize(); e.w = rnd(14); e.s = (0.35 + Math.random() * 1.1) * power; }
   }
   step(dt, cam) {
@@ -166,6 +168,7 @@ class Boom {
     this.d.forEach((e, k) => { e.v.y -= 16 * dt; e.v.multiplyScalar(1 - 0.7 * dt); e.p.addScaledVector(e.v, dt); if (e.p.y < 0.2) { e.p.y = 0.2; e.v.y *= -0.45; e.v.x *= 0.7; e.v.z *= 0.7; } this.o.position.copy(e.p); this.o.quaternion.setFromAxisAngle(e.a, e.w * t); this.o.scale.setScalar(e.s * clamp((2.6 - t) * 1.6, 0.0001, 1)); this.o.updateMatrix(); this.sh.setMatrixAt(k, this.o.matrix); }); this.sh.instanceMatrix.needsUpdate = true;
     this.wave.scale.setScalar(1 + 34 * w * (1 - Math.exp(-3.4 * t))); this.wave.material.uniforms.a.value = (w > 1 ? 1 : 0.45) * (cam.position.distanceTo(this.wave.position) < this.wave.scale.x ? 0.22 : 1) * Math.exp(-3.1 * t); this.ring.scale.setScalar(1 + 44 * w * (1 - Math.exp(-2.8 * t))); this.ring.material.uniforms.a.value = 0.9 * Math.exp(-3.4 * t); this.core.scale.setScalar((9 + 16 * t) * w); this.core.quaternion.copy(cam.quaternion); this.core.material.uniforms.a.value = 2.2 * Math.exp(-4.6 * t);
     const h = 46 * w * (1 - Math.exp(-7 * t)) + 0.1, r = (2 + 4 * (1 - Math.exp(-2 * t))) * w; this.beam.scale.set(r, h, r); this.beam.position.y = h / 2; this.beam.material.uniforms.a.value = 1.6 * Math.exp(-2 * t);
+    this.pool.scale.setScalar((22 + 26 * (1 - Math.exp(-4 * t))) * Math.max(0.8, w * 0.7)); this.pool.material.uniforms.a.value = 0.85 * Math.exp(-1.2 * t);
     const t2 = Math.max(0, t - 0.22); this.ring2.scale.setScalar(1 + 30 * w * (1 - Math.exp(-2.2 * t2))); this.ring2.material.uniforms.a.value = t2 ? 0.75 * Math.exp(-2.6 * t2) : 0;
     if (t > 2.7) { this.sh.visible = false; for (const m of this.all) m.visible = false; this.t = 9; }
   }
@@ -175,6 +178,27 @@ class Boom {
 function lampHalos(scene, W) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(W.halos.flatMap(h => h.slice(0, 3)), 3));
   const u = { h: { value: 400 }, k: { value: 1 } }, m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform float h;void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(24.*h*projectionMatrix[1][1]*.5/max(1.,-p.z),h*.5);}', fragmentShader: 'uniform float k;void main(){vec2 u=gl_PointCoord-.5;float r=length(u)*2.,a=pow(max(0.,1.-r),3.)*.55+max(0.,1.-r)*exp(-abs(u.y)*60.)*.22;gl_FragColor=vec4(vec3(1.,.95,.85)*a*k,1.);}' })); m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return u; // rangé dans le décor : libéré avec lui
+}
+
+// De nuit, chaque projecteur jette un faisceau dans l'air du stade : tous les cônes en un seul dessin.
+function lampBeams(root, W) {
+  const cone = new THREE.CylinderGeometry(0.06, 1, 1, 14, 1, true); cone.translate(0, -0.5, 0);
+  const P = [], N = [], K = [], I = [], m = new THREE.Matrix4(), nm = new THREE.Matrix3(), q = new Q4(), v = new V3(), down = new V3(0, -1, 0), aim = new V3();
+  W.halos.forEach(([x, y, z], h) => {
+    if (h & 1) return; // un projecteur sur deux : des faisceaux distincts, et moins à peindre
+    aim.set(Math.sign(x) * 28, 0, z * 0.55).sub(v.set(x, y, z));
+    const len = aim.length(), g = cone, base = P.length / 3; q.setFromUnitVectors(down, aim.normalize()); m.compose(v, q, new V3(10, len, 10)); nm.getNormalMatrix(m);
+    for (let i = 0; i < g.attributes.position.count; i++) {
+      K.push(-g.attributes.position.getY(i)); v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(m); P.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(g.attributes.normal, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
+    }
+    for (let i = 0; i < g.index.count; i++) I.push(base + g.index.getX(i));
+  });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); geo.setAttribute('k', new THREE.Float32BufferAttribute(K, 1)); geo.setIndex(I); cone.dispose();
+  const u = { a: { value: 0.38 } }, mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float k;varying float t;varying vec3 n,e;void main(){t=k;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=-p.xyz;gl_Position=projectionMatrix*p;}',
+    fragmentShader: 'uniform float a;varying float t;varying vec3 n,e;void main(){float f=abs(dot(normalize(n),normalize(e)));float l=a*f*f*pow(max(0.,1.-t),.85)*smoothstep(.0,.04,t)*smoothstep(8.,45.,length(e));gl_FragColor=vec4(vec3(.8,.87,1.)*l,1.);}' }));
+  mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.visible = false; root.add(mesh); return mesh;
 }
 
 // Finition d'image : copie de l'écran, halo sur deux échelles, flou radial, contraste, vignettage.

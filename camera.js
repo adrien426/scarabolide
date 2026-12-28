@@ -77,7 +77,7 @@ function camera(dt) {
   }
   if (cam.view?.enabled) cam.clearViewOffset();
   if (G.phase === 'replay') {
-    const b = ballM.position, s = G.rside, m = G.scorer?.mesh; setFov(tall ? 70 : 52);
+    const b = ballM.position, s = G.rside, m = G.scorer?.mesh; setFov((tall ? 70 : 52) + (G.punch || 0) * 7);
     if (G.rcam === 1 && m) { const d = _a.copy(b).sub(m.position).setY(0).normalize(); cp.copy(m.position).addScaledVector(d, -10); cp.y += 3.4; if (camSnap) cam.position.copy(cp); else cam.position.lerp(cp, 1 - Math.exp(-6 * dt)); }
     else if (G.rcam === 2) { if (AR.hoop) cam.position.set(Math.sign(G.rx) * 34, 27, s * (AR.L - 56)); else cam.position.set(Math.sign(G.rx) * 11, 13, s * (AR.L + 21)); } else cam.position.set(G.rx, 17, s * (AR.L - 75)).lerp(b, 0.22);
     look.lerp(b, camSnap ? 1 : 1 - Math.exp(-8 * dt)); cam.lookAt(look); shake(dt); camSnap = false; return;
@@ -87,7 +87,7 @@ function camera(dt) {
   // aiguillon : porteur, on regarde la cage à atteindre plutôt que le ballon posé sur soi
   const c = watched(), P = c.mesh.position, lug = AR.mode === 'aiguillon' && G.cars[MX.carrier] === c, aim = lug ? goalAim.set(0, 8, c.team ? -AR.L : AR.L) : ballM.position;
   CAM.lug = camSnap ? +lug : CAM.lug + (lug - CAM.lug) * (1 - Math.exp(-4 * dt)); // le ballon sur le toit : la caméra prend de la hauteur pour voir par-dessus
-  const focus = AR.pit ? G.rivalCam ? rivalPos(c) : null : ballM.visible ? aim : G.drill === 'voltige' ? gates[G.n]?.position : null;
+  const focus = AR.pit ? G.rivalCam ? rivalPos(c) : null : ballM.visible ? aim : G.phase === 'goal' ? G.boomAt : G.drill === 'voltige' ? gates[G.n]?.position : null;
   const rise = chase(dt, c, focus), up = CAM.up;
 
   // stick droit : tourne autour de la voiture ; R3 : regarde derrière
@@ -131,6 +131,6 @@ function camera(dt) {
   // survol d'ouverture, depuis le côté de ton équipe
   if (G.phase === 'count' && G.intro > 0 && !calm) { const s = 1 - G.intro / INTRO, e = s * s * (3 - 2 * s), m = c.team ? -1 : 1; cp.copy(cam.position); cam.position.lerpVectors(_a.set(AR.W * 0.82 * m, 46, 34 * m), cp, e); look.lerp(AR.pit ? _a.set(0, 0, 0) : _a.set(-20 * m, 10, -95 * m), 1 - Math.min(1, e * 1.25)); }
   cam.up.copy(up); cam.lookAt(look);
-  const v = clamp((c.v.length() - 45) / 25, 0, 1); setFov(lerp(cam.fov, f + (calm ? 0 : v * 2 + (c.boosting ? 2 : 0)), camSnap ? 1 : 1 - Math.exp(-6 * dt))); shake(dt); camSnap = false;
+  const v = clamp((c.v.length() - 45) / 25, 0, 1); setFov(lerp(cam.fov, f + (calm ? 0 : v * 2 + (c.boosting ? 2 : 0) + (G.punch || 0) * 9), camSnap ? 1 : 1 - Math.exp(-6 * dt))); shake(dt); camSnap = false;
 }
 function shake(dt) { if (!calm && SET.shake && G.shake > 0.01) { cam.position.x += rnd(G.shake * 0.4); cam.position.y += rnd(G.shake * 0.4); } G.shake *= Math.exp(-6 * dt); }
