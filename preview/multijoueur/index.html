@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Scarabolide · preview multijoueur</title>
+<meta name="claude:search" content="Jeu 3D de football, de basket et de hockey en voitures à boost, jouable au téléphone avec une manette tactile à boutons croix, rond, carré, triangle, L1, L2, R1, R2, ou au clavier et à la manette. Matchs 1v1, 2v2, 3v3 contre des bots ou en ligne avec des amis (salon par lien), mode classé dans un stade de montagne, de jour, au couchant ou de nuit. Sauts, pirouettes, aériens, ralentis des buts, entraînements, garage avec six voitures, statistiques et rangs. Car soccer, football automobile.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0c131d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=7fbf115">
+</head>
+<body data-ui="1">
+<div id="body" aria-hidden="true">
+  <svg id="shell" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="shellG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a50"/><stop offset=".45" stop-color="#1a2435"/><stop offset="1" stop-color="#0f1622"/></linearGradient>
+    <pattern id="hive" width="26" height="45" patternUnits="userSpaceOnUse"><path d="M13 0 26 7.5V22.5L13 30 0 22.5V7.5ZM0 37.5 13 30 26 37.5V45M0 37.5V45" fill="none" stroke="#fff" stroke-opacity=".055"/></pattern></defs>
+    <path d="M42 16C78 3 124 3 150 15H250C276 3 322 3 358 16C384 26 392 56 396 104C403 196 403 296 395 372C391 401 358 404 336 394C306 382 262 386 200 386S94 382 64 394C42 404 9 401 5 372C-3 296-3 196 4 104C8 56 16 26 42 16Z" fill="url(#shellG)" stroke="#51668a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <path d="M42 16C78 3 124 3 150 15H250C276 3 322 3 358 16C384 26 392 56 396 104C403 196 403 296 395 372C391 401 358 404 336 394C306 382 262 386 200 386S94 382 64 394C42 404 9 401 5 372C-3 296-3 196 4 104C8 56 16 26 42 16Z" fill="url(#hive)"/>
+  </svg>
+  <i id="light"></i>
+</div>
+
+<main id="view">
+  <canvas id="c" aria-label="Terrain de jeu en 3D"></canvas>
+  <div id="hud" hidden>
+    <div id="score"><span class="tn ta">Grenat</span><b id="sA" class="ta">0</b><span id="clock">5:00</span><b id="sB" class="tb">0</b><span class="tn tb">Citrine</span></div>
+    <p id="info"></p>
+    <div id="feed" aria-live="polite"></div>
+    <div id="quick" hidden></div>
+    <div id="chat"></div>
+    <div id="board" hidden></div>
+    <div id="big" aria-live="assertive"></div>
+    <div id="arrow" hidden></div>
+    <div id="gauge"><b id="gv">33</b><span>boost</span></div>
+    <div id="tools"><button id="bReset" hidden>Ballon</button><button id="bPause" aria-label="Pause"><i></i><i></i></button></div>
+  </div>
+</main>
+
+<div id="pad" hidden aria-label="Manette tactile">
+  <div class="sh l2" data-b="l2">L2<small>frein</small></div><div class="sh l1" data-b="l1">L1<small>tonneau</small></div>
+  <div class="sh r2" data-b="r2">R2<small>gaz</small></div><div class="sh r1" data-b="r1">R1<small>tonneau</small></div>
+  <div class="mid share" id="bShare" data-b="share">SHARE</div><div class="mid opt" data-b="opt">OPTIONS</div>
+  <div id="dpad"><div class="dp du" data-b="up"></div><div class="dp dl" data-b="left"></div><div class="dp dr" data-b="right"></div><div class="dp dd" data-b="down"></div></div>
+  <div id="stick" class="stk"><div id="knob" class="knob"></div></div>
+  <div id="faces">
+    <div class="face tri" data-b="tri"><svg viewBox="0 0 24 24"><path d="M12 4 21 19H3Z"/></svg><small>caméra</small></div>
+    <div class="face sq" data-b="square"><svg viewBox="0 0 24 24"><path d="M5 5H19V19H5Z"/></svg><small>glisse</small></div>
+    <div class="face ci" data-b="circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><small>boost</small></div>
+    <div class="face cr" data-b="cross"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg><small>saut</small></div>
+    <div class="face roll rl" data-b="l1"><svg viewBox="0 0 24 24"><path d="M6 8a7 7 0 1 1-1 6M6 3v5h5"/></svg><small>L1</small></div>
+    <div class="face roll rr" data-b="r1"><svg viewBox="0 0 24 24"><path d="M18 8a7 7 0 1 0 1 6M18 3v5h-5"/></svg><small>R1</small></div>
+  </div>
+  <div id="rstick" class="stk"><div id="rknob" class="knob">R3</div></div>
+</div>
+
+<div id="coach" hidden><div><b id="coachT"></b><p id="coachP" aria-live="polite"></p></div><button id="coachSkip">Passer</button></div>
+
+<section class="screen" id="home">
+  <div class="panel bare">
+    <h1>Scarabolide</h1>
+    <div class="gorow"><button class="go" id="play">Jouer<small id="playSub"></small></button><button class="go rk" data-to="ranked">Classé<small>monte de rang</small></button><button class="go alt" data-to="online">En ligne<small>avec tes amis</small></button></div>
+    <nav><button class="learn" id="learn" data-drill="tuto">Apprendre à jouer</button><button data-to="match">Régler le match</button><button data-to="train">Entraînement</button><button data-to="garage">Garage</button><button data-to="help">Commandes</button><button data-to="stats">Profil</button><button data-to="settings">Réglages</button></nav>
+  </div>
+</section>
+
+<section class="screen" id="match" hidden><div class="panel"><h2>Match</h2><div id="setup"></div><div class="foot"><button class="go" id="play2">Lancer le match</button><button data-back data-to="home">Retour</button></div></div></section>
+
+<section class="screen" id="online" hidden><div class="panel"><h2>En ligne</h2>
+  <label class="field">Ton pseudo<input id="netName" maxlength="14" autocomplete="nickname" placeholder="Pseudo"></label>
+  <button class="go" id="netCreate">Créer un salon<small>puis envoie le lien à tes amis</small></button>
+  <label class="field" for="netCode">Ou rejoins un salon avec son code</label>
+  <div class="join"><input id="netCode" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE"><button id="netJoin">Rejoindre</button></div>
+  <p class="note" id="netMsg" aria-live="polite"></p>
+  <button data-back data-to="home">Retour</button></div></section>
+
+<section class="screen" id="room" hidden><div class="panel md"><div class="cols"><div><h2>Salon <span id="roomCode"></span></h2>
+  <div class="invite"><button id="netShare">Inviter avec un lien</button><button id="netSwap">Changer d’équipe</button></div>
+  <div id="teams"></div>
+  <p class="note" id="roomState" aria-live="polite"></p></div>
+  <div><div id="roomOpts"></div>
+  <p class="note" id="roomMsg" aria-live="polite"></p>
+  <p class="note">Connexion directe entre appareils : les joueurs du salon peuvent voir ton adresse IP.</p>
+  <div class="foot"><button class="go" id="netStart">Lancer le match</button><button id="netLeave">Quitter</button></div></div></div></div></section>
+
+<section class="screen" id="ranked" hidden><div class="panel md"><h2>Classé</h2><div id="queues"></div>
+  <label class="chk"><input type="checkbox" id="rkOnline">Chercher de vrais joueurs</label>
+  <p class="note">Sans joueur en ligne : des bots de ton niveau. Avec un joueur, la connexion est directe : il peut voir ton adresse IP.</p>
+  <button data-back data-to="home">Retour</button></div></section>
+
+<section class="screen" id="search" hidden><div class="panel"><h2 id="searchT">Classé</h2><p id="searchP" aria-live="polite"></p><button data-back id="searchStop">Annuler</button></div></section>
+
+<section class="screen" id="train" hidden><div class="panel md"><h2>Entraînement</h2><div id="drills"></div><button data-back data-to="home">Retour</button></div></section>
+
+<section class="screen" id="garage" hidden><div class="panel"><h2>Garage</h2><div id="garageOpts"></div><button data-back data-to="home">Retour</button></div></section>
+
+<section class="screen" id="help" hidden><div class="panel wide"><h2>Commandes</h2><p class="note install">Pour jouer en plein écran sur téléphone : menu du navigateur, puis « Ajouter à l’écran d’accueil ».</p><div id="helpKeys"></div><h3>Techniques</h3><div id="helpTech"></div><button data-back data-to="home">Retour</button></div></section>
+
+<section class="screen" id="stats" hidden><div class="panel"><h2>Profil</h2><div id="statsBody"></div><button data-back data-to="home">Retour</button></div></section>
+
+<section class="screen" id="settings" hidden><div class="panel"><h2>Réglages</h2><div id="settingsBody"></div><button data-back id="setBack">Retour</button></div></section>
+
+<section class="screen" id="credits" hidden><div class="panel"><h2>Crédits</h2><p>Jeu, voitures, stade, sons et effets : créés pour Scarabolide.</p><p>Ballon : d'après « <a href="https://sketchfab.com/3d-models/perfect-football-soccer-ball-b6e6a061f91c477db1a6acb6c0637dd6" target="_blank" rel="noopener">Perfect Football / Soccer ball</a> » de <a href="https://sketchfab.com/anDDDres" target="_blank" rel="noopener">anDDDres</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>, recentré et compressé.</p><p id="modelCredit"></p><p>Moteur : <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, licence MIT. Polices : Barlow, licence OFL.</p><button data-back data-to="settings">Retour</button></div></section>
+
+<section class="screen" id="pause" hidden><div class="panel"><h2 id="pauseT">Pause</h2><div id="pauseBody"></div><div class="foot"><button class="go" data-back id="resume">Reprendre</button><div class="row"><button id="restart">Recommencer</button><button id="pSettings">Réglages</button><button id="quit">Quitter</button></div></div></div></section>
+
+<section class="screen" id="end" hidden><div class="panel md"><h2 id="endT"></h2><p id="endP"></p><div id="endBody"></div><div class="foot"><button class="go" id="again">Rejouer</button><button id="toRoom" hidden>Salon</button><button data-back id="endQuit">Menu</button></div></div></section>
+
+<p id="notice" role="status" hidden></p>
+<output id="fpsv" hidden></output>
+<div id="load"><p>Ouverture du stade…</p></div>
+<div id="fail" hidden><p>Le moteur 3D n'a pas pu démarrer. Vérifie ta connexion et que l'accélération graphique est active, puis recharge la page.</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) document.getElementById('fail').hidden = false;</script>
+<script src="physics.js?v=7fbf115"></script>
+<script src="bots.js?v=7fbf115"></script>
+<script src="cars.js?v=7fbf115"></script>
+<script src="assets.js?v=7fbf115"></script>
+<script src="models.js?v=7fbf115"></script>
+<script src="world.js?v=7fbf115"></script>
+<script src="fx.js?v=7fbf115"></script>
+<script src="input.js?v=7fbf115"></script>
+<script src="tuto.js?v=7fbf115"></script>
+<script src="camera.js?v=7fbf115"></script>
+<script src="net.js?v=7fbf115"></script>
+<script src="ranked.js?v=7fbf115"></script>
+<script src="game.js?v=7fbf115"></script>
+</body>
+</html>
