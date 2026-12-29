@@ -21,13 +21,17 @@ const XP_STEP = 300, levelOf = xp => 1 + Math.floor(Math.max(0, xp) / XP_STEP);
 const myLevel = () => levelOf(PROF.xp);
 // un joueur qui revient ne repart pas de zéro : ses matchs déjà joués comptent
 function initXp() { if (!Number.isFinite(PROF.xp)) PROF.xp = Math.min(4000, (PROF.m | 0) * 150 + (PROF.w | 0) * 60); }
-const matchXp = (c, win) => Math.round(Math.min(600, 100 + (win ? 60 : 0) + c.st.but * 30 + c.st.passe * 20 + c.st.arret * 20 + c.st.tir * 8 + c.st.touche * 2 + (c.mvp ? 40 : 0)));
+// le détail de l'expérience d'un match : c'est ce que montre l'écran de fin
+const XP_MAX = 600, xpParts = (c, win) => [['Match joué', 100], ['Victoire', win ? 60 : 0], ['Buts', c.st.but * 30], ['Passes', c.st.passe * 20], ['Arrêts', c.st.arret * 20], ['Tirs', c.st.tir * 8], ['Touches', c.st.touche * 2], ['Meilleur joueur', c.mvp ? 40 : 0]].filter(p => p[1]);
+const matchXp = (c, win) => Math.round(Math.min(XP_MAX, xpParts(c, win).reduce((n, p) => n + p[1], 0)));
+// ce qui se débloque en passant du niveau a au niveau b
+const unlockedBetween = (a, b) => UNLOCKS.flatMap(([, kind, table]) => Object.values(table).filter(i => i.lv > a && i.lv <= b).map(i => `${kind} ${i.name}`));
 // ajoute l'expérience d'un match et dit ce qu'elle débloque
 const gainXp = (c, win, prize = 0) => addXp(matchXp(c, win) + prize);
 function addXp(n) {
   const before = myLevel(); PROF.xp += n;
   const level = myLevel();
-  const got = UNLOCKS.flatMap(([, kind, table]) => Object.values(table).filter(i => i.lv > before && i.lv <= level).map(i => `${kind} ${i.name}`));
+  const got = unlockedBetween(before, level);
   return `+${n} XP, niveau ${level}${got.length ? `. Débloqué : ${got.join(', ')}.` : level > before ? ' !' : '.'}`;
 }
 // ---------- défis du jour ----------

@@ -365,7 +365,7 @@ function netFromHost(m) {
   else if (type === 'gone') toast(`${cleanName(a)} a quitté la partie, un bot prend sa place`, 3000);
   else if (type === 'say') { const c = car(a), s = Object.hasOwn(CHAT, b) && CHAT[b][m[3] | 0]; if (c && s) line('chat', [[1, c.name + ' : '], [0, s]], 2200); }
   else if (type === 'chat') { const c = car(a), s = Object.hasOwn(QUICK, b) && Object.hasOwn(QUICK[b][1], m[3]) && QUICK[b][1][m[3]]; if (c && s) line('chat', [[1, c.name + ' : '], [0, s]], 2600); }
-  else if (type === 'extra') { toast('Prolongation : le prochain but gagne', 3500); SND.extra(); VOIX.extra(); }
+  else if (type === 'extra') { otShow(); SND.extra(); VOIX.extra(); }
   else if (type === 'mode') { const x = m[2] | 0, y = m[3] | 0; if (typeof a === 'string' && (a !== 'got' && a !== 'use' || POWERS[y])) modeFx([a, x, y]); }
   else if (type === 'skips') NET.skips = [a | 0, b | 0];
   else if (type === 'end') {

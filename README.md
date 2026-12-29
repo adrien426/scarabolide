@@ -85,7 +85,7 @@ Depuis l'accueil, **Championnat** : les huit équipes se rencontrent toutes une 
 
 ## Garage et niveaux
 
-Chaque match rapporte de l'expérience (buts, passes, arrêts, victoire). Les niveaux débloquent, dans **Garage** :
+Chaque match rapporte de l'expérience (buts, passes, arrêts, victoire). À la fin, la barre se remplit avec le détail des points, et chaque niveau franchi annonce ce qu'il débloque. Au **Garage**, la voiture est présentée dans un studio (on la fait tourner en glissant le doigt ou la souris). Les niveaux débloquent :
 
 - six traînées de nitro (flamme, miel, givre, pré fleuri, comète, prisme) ;
 - six accessoires de toit (antennes, fanion, marguerite, hélice, auréole, couronne) ;

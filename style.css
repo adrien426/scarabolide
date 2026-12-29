@@ -52,7 +52,7 @@ body.watching[data-device=touch] #bPause{display:flex}
 #pad{position:fixed;inset:calc(60px + var(--st)) 0 0 0;touch-action:none;z-index:4;--shy:calc(var(--h2) + var(--h1) + 12px);--fb:max(6px + var(--sb),min(18vmin,100% - var(--shy) - var(--f) * 2.9))}
 body:not([data-device=touch]) #pad{display:none}
 #pad>*{position:absolute;opacity:var(--po,1)}
-.sh,.face,.dp,.mid{display:grid;place-content:center;text-align:center;background:linear-gradient(rgb(78 92 114/.82),rgb(34 43 58/.82) 46%,rgb(12 17 26/.86));border:1px solid rgb(226 236 247/.3);box-shadow:0 4px 0 rgb(4 6 10/.6),0 7px 12px rgb(0 0 0/.32),inset 0 1px 0 rgb(255 255 255/.22);font-weight:700;line-height:1.05;pointer-events:none}
+.sh,.face,.dp,.mid{display:grid;place-content:center;text-align:center;background:linear-gradient(rgb(78 92 114/.6),rgb(34 43 58/.56) 46%,rgb(12 17 26/.62));border:1px solid rgb(226 236 247/.34);box-shadow:0 4px 0 rgb(4 6 10/.6),0 7px 12px rgb(0 0 0/.32),inset 0 1px 0 rgb(255 255 255/.22);font-weight:700;line-height:1.05;pointer-events:none}
 .sh small,.face small{display:block;font-size:13px;font-weight:600;line-height:1.1;color:var(--ink)}
 /* gâchettes L2 R2 aux coins, boutons de tranche L1 R1 juste dessous */
 .sh{width:var(--sw)}
@@ -75,15 +75,15 @@ body:not([data-device=touch]) #pad{display:none}
 .du::after{border-bottom-color:currentColor;transform:translateY(-4px)}.dd::after{border-top-color:currentColor;transform:translateY(4px)}
 .dl::after{border-right-color:currentColor;transform:translateX(-4px)}.dr::after{border-left-color:currentColor;transform:translateX(4px)}
 /* les deux sticks, en bas, vers le centre */
-.stk{width:var(--sk);height:var(--sk);bottom:calc(10px + var(--sb));border-radius:50%;background:radial-gradient(closest-side,rgb(4 7 11/.82) 0 60%,rgb(20 27 38/.76) 66%,rgb(186 204 226/.36) 80%,rgb(38 48 64/.72) 84%,rgb(10 14 22/.55) 96%,transparent);display:grid;place-content:center;pointer-events:none}
-.knob{position:relative;width:calc(var(--sk) * .54);height:calc(var(--sk) * .54);border-radius:50%;background:radial-gradient(circle at 50% 62%,#465369 0 18%,#252e3d 44%,#1b2230 52%,#7a8ba4 62%,#394559 66%,#1a212e 100%);border:1px solid rgb(226 236 247/.34);box-shadow:0 6px 0 rgb(3 5 9/.6),0 10px 16px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 255 255/.3);display:grid;place-content:center;font-size:13px;font-weight:700;color:var(--mut)}
+.stk{width:var(--sk);height:var(--sk);bottom:calc(10px + var(--sb));border-radius:50%;background:radial-gradient(closest-side,rgb(4 7 11/.45) 0 60%,rgb(20 27 38/.45) 66%,rgb(186 204 226/.34) 80%,rgb(38 48 64/.46) 84%,rgb(10 14 22/.28) 96%,transparent);display:grid;place-content:center;pointer-events:none}
+.knob{position:relative;width:calc(var(--sk) * .54);height:calc(var(--sk) * .54);border-radius:50%;background:radial-gradient(circle at 50% 62%,rgb(70 83 105/.82) 0 18%,rgb(37 46 61/.8) 44%,rgb(27 34 48/.8) 52%,rgb(122 139 164/.86) 62%,rgb(57 69 89/.82) 66%,rgb(26 33 46/.8) 100%);border:1px solid rgb(226 236 247/.34);box-shadow:0 6px 0 rgb(3 5 9/.6),0 10px 16px rgb(0 0 0/.45),inset 0 1px 0 rgb(255 255 255/.3);display:grid;place-content:center;font-size:13px;font-weight:700;color:var(--mut)}
 .knob::before{content:"";position:absolute;inset:5%;border-radius:50%;border:3px dotted rgb(226 236 247/.26)}
 #stick{left:calc(var(--lx) + var(--sl))}
 #rstick{right:calc(var(--f) * 2.9 + 4px + var(--sr))}
 /* triangle, rond, croix, carré en losange à droite */
 #faces{right:calc(10px + var(--sr));bottom:var(--fb);width:calc(var(--f)*2.9);height:calc(var(--f)*2.9);pointer-events:none}
 #faces::before{content:"";position:absolute;inset:calc(var(--f) * -.08);border-radius:50%;background:radial-gradient(closest-side,rgb(8 12 18/.1) 40%,rgb(8 12 18/.34) 78%,rgb(150 170 198/.2) 97%,transparent)}
-.face{position:absolute;width:var(--f);height:var(--f);border-radius:50%;place-items:center;gap:1px;background:radial-gradient(circle at 50% 24%,rgb(112 128 154/.92),rgb(36 45 61/.9) 52%,rgb(11 15 23/.92))}
+.face{position:absolute;width:var(--f);height:var(--f);border-radius:50%;place-items:center;gap:1px;background:radial-gradient(circle at 50% 24%,rgb(112 128 154/.66),rgb(36 45 61/.56) 52%,rgb(11 15 23/.62))}
 .face::before{content:"";position:absolute;inset:3px;border-radius:50%;border:1.5px solid var(--k);opacity:.34}
 .face svg{width:calc(var(--f)*.42);fill:none;stroke:var(--k);stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round}
 .tri{--k:#4fe0b5;left:50%;top:0;translate:-50%}.cr{--k:#8db4ff;left:50%;bottom:0;translate:-50%}.sq{--k:#ff9bd2;left:0;top:50%;translate:0 -50%}.ci{--k:#ff6b75;right:0;top:50%;translate:0 -50%}
@@ -252,7 +252,7 @@ body:not([data-device=touch]) #fpsv{top:auto;bottom:4px}
 /* la barre collée en bas ne doit pas recouvrir le choix que la manette ou le clavier vient d'amener à l'écran */
 .panel{scroll-padding-bottom:78px}.foot>*,.panel>[data-back]{scroll-margin-bottom:-78px}
 #pause .foot{flex-direction:column;gap:6px}#pause .foot .go{flex:none}
-body.paused #big,body.paused #feed,body.paused #chat,body.paused #tv{display:none}
+body.paused #big,body.paused #feed,body.paused #chat,body.paused #tv,body.paused #ot{display:none}
 @media(orientation:portrait) and (max-width:700px){#train .panel>[data-back],#stats .panel>[data-back]{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 7px rgb(12 19 29/.95)}}
 /* sous une barre collée en bas, ce qui défile ne doit pas reparaître dans la marge du panneau */
 .foot,#settings .panel>[data-back],#help .panel>[data-back],#garage .panel>[data-back]{box-shadow:0 0 0 7px rgb(12 19 29/.97),0 calc(24px + var(--sb)) 0 7px rgb(12 19 29)}
@@ -501,3 +501,34 @@ body.editpad #pad>*,body.editpad #gauge{outline:2px dashed rgb(255 255 255/.65);
 @keyframes bigpop{from{transform:scale(1.7);opacity:0}}
 @keyframes scorepop{15%{transform:scale(1.45);filter:brightness(1.8)}60%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#big.pop,#big.goal .gword,#big.goal .gcard,#score b.pop{animation:none}}
+
+/* fin de match : la barre d'expérience */
+#endXp{margin:0 0 10px;padding:8px 10px;background:rgb(255 255 255/.04)}
+#endXp p.xpl{display:flex;align-items:baseline;gap:10px;margin:0}
+#endXp .xpl b{font:800 22px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;text-transform:uppercase}
+#endXp .xpl span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+#endXp .xpl em{margin-left:auto;font-style:normal;font-weight:800;color:var(--b)}
+#endXp .bar{margin:6px 0}
+#endXp p.xpc{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+#endXp .xpc span{font-size:12px;line-height:18px;padding:0 7px;background:var(--bg2);color:var(--mut)}
+#endXp .xpc span b{color:var(--ink)}
+#endXp p.xpn{margin:6px 0 0;font-weight:800;color:var(--b)}
+#endXp p.xpn:empty{display:none}
+#endXp.up .bar{animation:xpUp 1s}
+#endXp.up p.xpn{animation:xpPop .5s}
+@keyframes xpUp{0%,60%{box-shadow:0 0 0 2px var(--b),0 0 22px var(--b)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes xpPop{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:none}}
+
+/* prolongation : un bandeau doré qui traverse l'écran */
+#ot{position:absolute;left:0;right:0;top:16%;padding:6px 0 10px;text-align:center;pointer-events:none;background:rgb(12 19 29/.9);border-block:3px solid var(--b);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);animation:otin 3.4s both}
+#ot b{display:block;font:italic 800 clamp(36px,11vmin,84px)/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;text-transform:uppercase;color:var(--b);letter-spacing:.05em}
+#ot span{display:block;font-weight:600;font-size:clamp(14px,3.6vmin,20px)}
+@keyframes otin{0%{transform:translateX(-100%)}9%{transform:translateX(3%)}13%,87%{transform:none;opacity:1}100%{transform:translateX(100%);opacity:0}}
+@keyframes otfade{0%{opacity:0}10%,85%{opacity:1}100%{opacity:0}}
+/* les dix dernières secondes : l'horloge bat à chaque seconde */
+#clock.beat{animation:beat .8s ease-out}
+#clock.zero{animation:blink .6s steps(2,start) infinite}
+@keyframes beat{0%{background:var(--b);color:var(--bg);transform:scale(1.2)}45%{transform:none}100%{background:var(--bg);color:var(--b)}}
+@keyframes blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#ot{animation:otfade 3.4s both}#clock.beat,#clock.zero{animation:none}}
